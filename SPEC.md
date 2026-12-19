@@ -17,7 +17,7 @@ Ein Editor für Tastatur-Keycaps mit Voxelfiguren. Auf einem festen Sockel baut 
 ## 2. Grundregeln
 
 1. **[V]** Alles ist in echten Millimetern, Export immer 100 %. Es gibt keine Skalierfunktion.
-2. **[V]** Der Sockel ist fest: nicht löschbar, nicht mit Voxeln veränderbar. Wählbar sind Farbe, Form (konisch oder gerade) und Höhe (normal oder flach), siehe Abschnitt 3. Die Passung am Kreuz ist eine Druckereinstellung.
+2. **[V]** Der Sockel ist fest: nicht löschbar, nicht mit Voxeln veränderbar. Wählbar sind Farbe, Form (konisch oder gerade) und Höhe (normal oder flach), siehe Abschnitt 3. Das Spiel an Kreuz und Zapfen ist eine Druckereinstellung.
 3. **[V]** Statt einer Voxelgröße in mm wird die Anzahl Voxel pro Reihe gewählt: 5 bis 11. Sie füllen genau die Breite der Sockeloberseite.
 4. **[V]** Zusammenhängende Voxel einer Farbe sind genau ein Teil und eine Datei.
 5. **[V]** Die Teile müssen sich zusammenstecken lassen. Der Editor prüft das.
@@ -84,7 +84,7 @@ Die Kreuzmaße sind noch nicht an einem echten Schalter geprüft.
 | Pipette | Übernimmt die Farbe unter dem Zeiger. |
 | Vorschau | Zeigt vor dem Klick, welche Zellen betroffen sind. Bei gedrückter rechter Taste rot der Voxel, der gelöscht wird. |
 | Ein Klick, ein Voxel **[V]** | Auch bei längerem Halten oder Ziehen ändert ein Klick nur einen Voxel (mit Spiegeln zusätzlich das Gegenstück). Jeder Klick ist ein Undo-Schritt. |
-| Undo / Redo | Mindestens 100 Schritte. |
+| Undo / Redo | Mindestens 100 Schritte. Laden und ein Wechsel des Rasters leeren den Verlauf. |
 | Verschieben **[V]** | Schiebt die ganze Figur um einen Voxel nach links, rechts, vorne, hinten, oben oder unten, gesehen von vorn. Was auf einer Seite des Rasters hinausgeht, kommt gegenüber wieder herein. Ausgeblendete Schichten wandern mit. Ein Undo-Schritt. |
 | Spiegeln | Optional links/rechts an der Mittelebene. |
 | Schichten | Blendet alles oberhalb einer wählbaren Höhe aus. Ausgeblendete Voxel sind vor Änderungen geschützt. |
@@ -97,10 +97,9 @@ Tastatur: `B` Zeichnen, `C` Einfärben, `I` Pipette, `Cmd/Ctrl+Z` Undo, `Shift+C
 
 - Zwei Voxel gehören zusammen, wenn sie dieselbe Farbe haben und sich eine **Fläche** teilen.
 - Berührung nur an Kante oder Ecke verbindet nicht.
-- Treffen sich Voxel **eines** Teils irgendwo nur an einer Kante oder Ecke, ist das Netz dort nicht sauber druckbar: **Fehler** mit Markierung.
+- Treffen sich Voxel **eines** Teils irgendwo nur an einer Kante oder Ecke, ist das Netz dort nicht sauber druckbar: **Fehler** mit Markierung. Das betrifft auch Farbwechsel: Liegen zwei eingesetzte Teile diagonal zueinander, hängt das umgebende Teil dort nur an einer Kante.
 - Jedes Teil muss über Kontaktflächen, direkt oder über andere Teile, mit dem Sockel verbunden sein. Sonst **Fehler** „schwebt“.
 - Der Sockel bleibt immer ein eigenes Teil, auch wenn Voxel darüber dieselbe Farbe haben.
-- Das betrifft auch Farbwechsel: Liegen zwei eingesetzte Teile diagonal zueinander, hängt das umgebende Teil dort nur an einer Kante.
 - Die Teileliste zeigt Name, Farbe, Maße und Status. Auswahl hebt das Teil hervor.
 
 ## 7. Steckverbindungen
@@ -116,7 +115,7 @@ Tastatur: `B` Zeichnen, `C` Einfärben, `I` Pipette, `Cmd/Ctrl+Z` Undo, `Shift+C
 
 ### Zapfen **[A]**
 - Zapfen zeigen immer in Steckrichtung. Das zuletzt eingesetzte Teil trägt den Zapfen, das Gegenstück das Loch.
-- **Figur auf Sockel:** Zapfen Ø 3 mm für die vorhandenen Löcher, 2,8 mm lang, beim flachen Sockel 1,3 mm. Ein Zapfen entsteht nur, wenn das Voxelteil seinen Querschnitt vollständig bedeckt.
+- **Figur auf Sockel:** Zapfen für die vorhandenen Löcher Ø 3 mm, um das Spiel dünner, mit Standardwert Ø 2,7 mm. Länge 2,8 mm, beim flachen Sockel 1,3 mm. Ein Zapfen entsteht nur, wenn das Voxelteil das Loch vollständig bedeckt.
 - **Teil an Teil:** ab 4 × 4 mm Auflage, aufgerundet auf ganze Voxel, ein runder Zapfen, 1,8 mm lang, in einem Loch Ø 2,1 mm, 2 mm tief. Der Zapfen ist um das Spiel dünner, mit Standardwert Ø 1,8 mm. Das Gegenstück muss dort mindestens 2,8 mm dick sein, ebenfalls auf ganze Voxel aufgerundet. Das sind je nach Voxelgröße 2 × 2 bis 4 × 4 Voxel und ein bis drei Lagen. Ist Platz, bekommt ein Teil zwei Zapfen gegen Verdrehen, möglichst weit auseinander. Sockelzapfen zählen mit.
 - Um jedes Loch und an seinem Boden bleiben mit Standardspiel mindestens 0,8 mm Material. Passt das nicht, entsteht kein Zapfen. Löcher teilen sich nie einen Voxel.
 - Kein Zapfen möglich, aber das Teil sitzt in einer Tasche, ist also quer zur Steckrichtung von allen vier Seiten gehalten: zulässig. Die Anleitung empfiehlt bei Bedarf Kleber.
@@ -127,7 +126,7 @@ Tastatur: `B` Zeichnen, `C` Einfärben, `I` Pipette, `Cmd/Ctrl+Z` Undo, `Shift+C
 - Seitliche Kontaktflächen und Zapfen erhalten Spiel. Auflageflächen quer zur Steckrichtung bleiben bündig.
 
 ### Anzeige
-Ein Regler zieht die fertigen Teile mit Zapfen und Löchern entlang ihrer Steckrichtung auseinander (Explosionsansicht). Solange er nicht auf „aus“ steht, lässt sich nichts zeichnen. Jede Änderung an der Figur oder am Zapfenspiel setzt ihn zurück.
+Ein Regler zieht die fertigen Teile mit Zapfen und Löchern entlang ihrer Steckrichtung auseinander (Explosionsansicht). Solange er nicht auf „aus“ steht, lässt sich nichts zeichnen. Jede Änderung an Figur, Sockelform, Sockelhöhe, Raster oder Zapfenspiel setzt ihn zurück.
 
 ## 8. Dateien
 
@@ -192,3 +191,5 @@ Der Hund aus der Vorlage lässt sich, vereinfacht auf höchstens 11 Voxel pro Re
 ## 11. Offene Punkte
 
 1. Passungswerte für Kreuz und Zapfen aus dem Testdruck.
+2. Ob die 1,3 mm langen Zapfen im flachen Sockel ohne Kleber halten.
+3. Bis zu welcher Voxelgröße einzelne Voxel druckbar sind.

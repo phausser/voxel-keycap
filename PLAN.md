@@ -17,15 +17,16 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 
 ## Schritt 2: Voxel-Editor
 
-- [x] Voxelmodell: setzen, löschen, färben, 4-mm-Blöcke, Grenzen (`src/voxels.ts`)
-- [x] Undo/Redo auf Basis ganzer Züge
+- [x] Voxelmodell: setzen, löschen, färben, Grenzen (`src/voxels.ts`)
+- [x] Undo/Redo, ein Schritt pro Klick
 - [x] Voxel darstellen, Fläche unter dem Zeiger finden, Vorschau
-- [x] Werkzeuge, Voxelgröße, Palette, Tastenkürzel
+- [x] Werkzeuge, Palette, Tastenkürzel
 - [x] Spiegeln und Schichtansicht
-- [x] Warnung bei Überschreiten des Tastenabstands
+- [x] Löschen mit Rechtsklick, ein Klick ändert einen Voxel
+- [x] Figur verschieben mit Umlauf an den Rändern
 - [ ] **Pat:** Bedienung ausprobieren, eine Figur bauen
 
-**Tests:** Blockausrichtung, Grenzen, Sockelschutz, Undo/Redo.
+**Tests:** Raster, Grenzen, Sockelschutz, Undo/Redo, Verschieben.
 **Fertig, wenn:** sich der Hund vollständig bauen lässt.
 
 ## Schritt 3: Laden und Speichern
@@ -61,22 +62,20 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 **Tests:** einfache Stapel, eingeschlossene Teile, Taschen, Mindestwandstärken. Zusammengesetzte Teile dürfen sich nicht überschneiden.
 **Fertig, wenn:** die gedruckte Testfigur zusammenpasst.
 
-## Schritt 6: Flache und gerade Sockel
+## Schritt 6: Sockelvarianten und Raster
 
 - [x] **Pat:** flache Caps haben ein MX-Kreuz und sind 6,5 mm hoch
 - [x] Nullpunkt auf die Sockeloberseite legen, damit Figur und Montage nicht von der Höhe abhängen
 - [x] Maße aus Form und Höhe ableiten (`baseDims` in `src/params.ts`)
 - [x] Vier Sockel bauen, Wandstärken prüfen
-- [x] Auflage, Zapfenlänge und Spiel an den Sockel anpassen
-- [x] Projektformat Version 2, Version 1 bleibt ladbar
+- [x] Zapfenlänge und Spiel an den Sockel anpassen
 - [x] Auswahl in der Seitenleiste, Variante in `montage.txt`
-- [x] 5 bis 11 Voxel pro Reihe statt 2- und 4-mm-Pinsel, Projektformat Version 3
-- [x] Figur verschieben mit Umlauf an den Rändern
-- [x] Löschen mit Rechtsklick, ein Klick ändert einen Voxel
+- [x] 5 bis 11 Voxel pro Reihe über die Breite der Oberseite, Zapfen passen sich der Voxelgröße an
+- [x] Projektformat Version 3, Dateien der Versionen 1 und 2 werden umgerechnet
 - [ ] **Pat:** flachen und geraden Sockel drucken und auf dem Schalter probieren
 
-**Tests:** vier Varianten geschlossen und mit Mindestwandstärken; dieselbe Figur passt auf jede Variante; auf der geraden Oberseite liegen auch die äußeren Voxel auf, nach dem Wechsel auf konisch meldet der Editor sie gegebenenfalls als schwebend; Version 1 bleibt ladbar.
-**Fertig, wenn:** sich eine Figur ohne Neuzeichnen auf jeden der vier Sockel setzen und exportieren lässt und die Testdrucke passen.
+**Tests:** vier Varianten geschlossen und mit Mindestwandstärken; Figuren passen für jede Voxelanzahl auf beide Formen zusammen; ältere Dateien bleiben ladbar.
+**Fertig, wenn:** sich eine Figur ohne Neuzeichnen auf einen anderen Sockel setzen und exportieren lässt, solange sie ins Raster passt, und die Testdrucke passen.
 
 ## Schritt 7: Abnahme
 
@@ -99,6 +98,7 @@ Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die g
 | Kreuz passt nicht oder der Schaft reißt | Teststreifen zuerst, Wert einstellbar |
 | Zapfen Ø 1,8 mm brechen beim FDM-Druck | Früh mit kleiner Figur testen; Alternative: eckige Zapfen oder Kleben |
 | Zapfen von 1,3 mm halten im flachen Sockel nicht | Beim Testdruck prüfen, sonst kleben |
+| Voxel unter 2 mm sind zu klein zum Drucken | Hinweis in der README, beim Testdruck prüfen |
 | Kleine Teile bieten keinen Platz für Zapfen | Taschen nutzen, sonst Klebehinweis |
 | Überhänge der Figur brauchen Stützen | Druckausrichtung pro Teil, Hinweis in der README |
 | Hohe Figuren machen die Taste kopflastig | Beim Abnahmedruck prüfen, Arbeitsraum notfalls begrenzen |
