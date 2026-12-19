@@ -61,7 +61,20 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 **Tests:** einfache Stapel, eingeschlossene Teile, Taschen, Mindestwandstärken. Zusammengesetzte Teile dürfen sich nicht überschneiden.
 **Fertig, wenn:** die gedruckte Testfigur zusammenpasst.
 
-## Schritt 6: Abnahme
+## Schritt 6: Flache und gerade Sockel
+
+- [x] **Pat:** flache Caps haben ein MX-Kreuz und sind 6,5 mm hoch
+- [ ] Sockelmaße aus Form und Höhe ableiten statt fester Werte in `src/params.ts`
+- [ ] Gerader Sockel mit senkrechten Seiten und 18 × 18 mm Oberseite
+- [ ] Flacher Sockel mit angepassten Stecklöchern und Zapfen
+- [ ] Auflage, Zapfen, Spiel und Ansicht an Oberseite und Höhe anpassen
+- [ ] Auswahl in der Seitenleiste, Projektformat Version 2
+- [ ] **Pat:** flachen und geraden Sockel drucken und auf dem Schalter probieren
+
+**Tests:** alle vier Varianten geschlossen und mit Mindestwandstärken; Figuren passen auf jede Variante; Dateien der Version 1 bleiben ladbar.
+**Fertig, wenn:** sich eine Figur ohne Neuzeichnen auf jeden der vier Sockel setzen und exportieren lässt.
+
+## Schritt 7: Abnahme
 
 - [ ] Hund als Beispielprojekt beilegen
 - [ ] **Pat:** Hund drucken und zusammenbauen
@@ -73,7 +86,7 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 
 ## Abhängigkeiten
 
-Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die gemessenen Passungswerte, bevor er abgeschlossen werden kann.
+Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die gemessenen Passungswerte, bevor er abgeschlossen werden kann. Schritt 6 hängt nur beim Druck davon ab.
 
 ## Risiken
 
@@ -81,6 +94,7 @@ Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die g
 |---|---|
 | Kreuz passt nicht oder der Schaft reißt | Teststreifen zuerst, Wert einstellbar |
 | Zapfen Ø 1,8 mm brechen beim FDM-Druck | Früh mit kleiner Figur testen; Alternative: eckige Zapfen oder Kleben |
+| Flacher Sockel hat kaum Material über dem Kreuz | Kürzere Zapfen, Löcher weiter außen, sonst Kleben |
 | Kleine Teile bieten keinen Platz für Zapfen | Taschen nutzen, sonst Klebehinweis |
 | Überhänge der Figur brauchen Stützen | Druckausrichtung pro Teil, Hinweis in der README |
 | Hohe Figuren machen die Taste kopflastig | Beim Abnahmedruck prüfen, Arbeitsraum notfalls begrenzen |

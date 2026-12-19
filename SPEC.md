@@ -17,7 +17,7 @@ Ein Editor für Tastatur-Keycaps mit Voxelfiguren. Auf einem festen Sockel baut 
 ## 2. Grundregeln
 
 1. **[V]** Alles ist in echten Millimetern, Export immer 100 %. Es gibt keine Skalierfunktion.
-2. **[V]** Der Sockel ist fest: nicht löschbar, nicht mit Voxeln veränderbar. Wählbar ist nur seine Farbe. Die Passung am Kreuz ist eine Druckereinstellung.
+2. **[V]** Der Sockel ist fest: nicht löschbar, nicht mit Voxeln veränderbar. Wählbar sind Farbe, Form (konisch oder gerade) und Höhe (normal oder flach), siehe Abschnitt 3. Die Passung am Kreuz ist eine Druckereinstellung.
 3. **[V]** Voxelgrößen sind Zweierpotenzen, mindestens 2 mm.
 4. **[V]** Zusammenhängende Voxel einer Farbe sind genau ein Teil und eine Datei.
 5. **[V]** Die Teile müssen sich zusammenstecken lassen. Der Editor prüft das.
@@ -27,6 +27,8 @@ Ein Editor für Tastatur-Keycaps mit Voxelfiguren. Auf einem festen Sockel baut 
 ## 3. Sockel
 
 Koordinaten: Ursprung in der Mitte der Unterseite, Z nach oben. Werte liegen in `src/params.ts`.
+
+### Standardsockel: konisch, normale Höhe
 
 | Maß | Wert |
 |---|---|
@@ -40,10 +42,26 @@ Koordinaten: Ursprung in der Mitte der Unterseite, Z nach oben. Werte liegen in 
 
 Die Kreuzmaße sind noch nicht an einem echten Schalter geprüft.
 
+### Form und Höhe **[V]**, noch nicht umgesetzt
+
+Form und Höhe sind unabhängig wählbar, es gibt also vier Sockel. Grundfläche (1u, 18 × 18 mm) und MX-Kreuz bleiben gleich, andere Aufnahmen wie Kailh Choc sind nicht vorgesehen.
+
+| Einstellung | Werte |
+|---|---|
+| Form | **konisch** (Oberseite 12 × 12 mm) oder **gerade** (senkrechte Seiten, Oberseite 18 × 18 mm) |
+| Höhe | **normal** 9,5 mm oder **flach** 6,5 mm |
+
+Folgen, die beim Umsetzen zu lösen sind:
+
+- **Gerade, Voxelraster:** 18 mm sind neun Basisvoxel, das Raster ist aber mittig mit gerader Anzahl ausgerichtet. Voll auf der Oberseite liegen 8 × 8 Voxel (16 × 16 mm), ringsum bleibt 1 mm Rand **[A]**. Der Arbeitsraum bleibt gleich groß. 4-mm-Blöcke liegen dort nicht bündig zum Rand.
+- **Flach, Stecklöcher:** Über dem 4,2 mm tiefen Kreuz bleibt zu wenig Material für 3 mm tiefe Löcher. Lochtiefe, Zapfenlänge und Lage der Löcher müssen deshalb zur Höhe passen. Um jedes Loch, auch zum Kreuz und zum Hohlraum hin, bleiben mindestens 0,8 mm.
+- **Wechsel bei vorhandener Figur:** Die Voxel bleiben erhalten und sitzen auf der neuen Oberseite. Teile, Zapfen und Fehler werden neu berechnet.
+- **Test:** Jede der vier Varianten ist ein geschlossener Körper mit den Mindestwandstärken.
+
 ## 4. Voxelraum
 
 - Basisraster: 2 mm. **4 mm** setzt einen Block aus 2 × 2 × 2 Basisvoxeln. Die Größe ist eine Pinselgröße, Umschalten verändert vorhandene Voxel nie.
-- Arbeitsraum **[V]**: 10 × 10 × 16 Basisvoxel = 20 × 20 × 32 mm, mittig auf der Sockeloberseite (z = 9,5 mm).
+- Arbeitsraum **[V]**: 10 × 10 × 16 Basisvoxel = 20 × 20 × 32 mm, mittig auf der Sockeloberseite (beim Standardsockel z = 9,5 mm).
 - 4-mm-Blöcke rasten so ein, dass sie bündig zur 12-mm-Oberseite liegen.
 - Voxel beginnen oberhalb des Sockels. Überhang über die Oberseite ist erlaubt.
 - Der Tastenabstand beträgt 19,05 mm. Voxel in der äußersten Reihe ragen darüber hinaus und lösen eine **Warnung** aus.
@@ -130,6 +148,7 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus�
 - Vor dem Laden oder Neuanlegen wird bei ungespeicherten Änderungen gefragt.
 - Die automatische Sicherung läuft nach jeder Änderung und wird beim Start wiederhergestellt. Sie ersetzt keine Datei. Es gibt eine pro Browser; bei mehreren offenen Tabs gilt die letzte Änderung.
 - Laden leert den Undo-Verlauf.
+- Geplant mit Form und Höhe des Sockels: zwei neue Felder in `base` und Version 2. Dateien der Version 1 laden dann als konisch und normal hoch.
 
 ### Export
 - ZIP mit einer binären STL pro Teil, 1 Einheit = 1 mm. Namen: `00_sockel_schwarz.stl`, `01_weiss.stl`, fortlaufend in Montagereihenfolge.
