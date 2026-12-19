@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { TriMesh } from './geometry';
 import { BASE } from './params';
 import {
-  BASE_PLANE, blockCells, castRay, CELL, cellOnPlane, drawPlane, GRID, mirrorCell, ORIGIN,
+  BASE_PLANE, blockCells, castRay, CELL, cellOnPlane, drawPlane, GRID, indexOf, mirrorCell, ORIGIN,
   type Cell, type DrawPlane, type Mode, type Ray, type Vec3, type VoxelModel,
 } from './voxels';
 
@@ -16,6 +16,13 @@ export interface EditorSettings {
   mirror: boolean;
   /** Anzahl sichtbarer Schichten. */
   layers: number;
+}
+
+/** Was in der Ansicht hervorgehoben wird. */
+export interface Marks {
+  /** Nur diese Voxel behalten ihre volle Farbe; null = alle. */
+  focus: readonly Vec3[] | null;
+  errors: readonly Vec3[];
 }
 
 interface Callbacks {
@@ -45,6 +52,12 @@ function faceTexture(): THREE.Texture {
   return texture;
 }
 
+const BACKGROUND = '#6b6e73';
+
+/** Kanten eines Basisvoxels als Linienpaare, relativ zu seiner Mitte. */
+const CELL_EDGES = new THREE.EdgesGeometry(new THREE.BoxGeometry(CELL, CELL, CELL))
+  .getAttribute('position');
+
 export class Editor {
   private renderer = new THREE.WebGLRenderer({ antialias: true });
   private scene = new THREE.Scene();
@@ -65,6 +78,11 @@ export class Editor {
     GRID[0] * GRID[1] * GRID[2],
   );
   private previews = [0, 1].map(() => new THREE.Box3Helper(new THREE.Box3(), '#4da3ff'));
+  private errorLines = new THREE.LineSegments(
+    new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: '#ff3b30', depthTest: false }),
+  );
+  private marks: Marks = { focus: null, errors: [] };
   private pointer: { x: number; y: number } | null = null;
   private stroke: { plane: DrawPlane; cells: readonly Cell[]; mode: Mode } | null = null;
   private frame = 0;
@@ -79,7 +97,7 @@ export class Editor {
     this.renderer.setPixelRatio(window.devicePixelRatio);
     viewport.append(canvas);
 
-    this.scene.background = new THREE.Color('#6b6e73');
+    this.scene.background = new THREE.Color(BACKGROUND);
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#777777', 2));
     for (const [x, y, z, power] of [[-20, -30, 50, 2], [15, -20, -40, 1]]) {
       const light = new THREE.DirectionalLight('#ffffff', power);
@@ -93,7 +111,9 @@ export class Editor {
     this.baseTop.position.z = BASE.height + 0.01;
     this.baseTop.updateMatrixWorld();
     this.voxels.frustumCulled = false;
-    this.scene.add(this.base, this.baseEdges, grid, this.voxels, ...this.previews);
+    this.scene.add(this.base, this.baseEdges, grid, this.voxels, this.errorLines, ...this.previews);
+    this.errorLines.renderOrder = 1;
+    this.errorLines.frustumCulled = false;
 
     this.camera.up.set(0, 0, 1);
     this.camera.position.set(32, -62, 52);
@@ -142,22 +162,46 @@ export class Editor {
     this.requestRender();
   }
 
+  /** Setzt die Hervorhebungen. Sichtbar nach dem nächsten refresh. */
+  setMarks(marks: Marks) {
+    this.marks = marks;
+  }
+
   /** Überträgt Modell, Farben und Schichten in die Ansicht. */
   refresh() {
     const matrix = new THREE.Matrix4();
     const color = new THREE.Color();
+    const background = new THREE.Color(BACKGROUND);
+    const focus = this.marks.focus && new Set(this.marks.focus.map(indexOf));
     let n = 0;
     for (const [cell, id] of this.model.entries()) {
       if (cell[2] >= this.settings.layers) continue;
       matrix.setPosition(...(cell.map((v, a) => ORIGIN[a] + (v + 0.5) * CELL) as Vec3));
       this.voxels.setMatrixAt(n, matrix);
-      this.voxels.setColorAt(n, color.set(this.callbacks.colorHex(id)));
+      color.set(this.callbacks.colorHex(id));
+      if (focus && !focus.has(indexOf(cell))) color.lerp(background, 0.8);
+      this.voxels.setColorAt(n, color);
       n++;
     }
     this.voxels.count = n;
     this.voxels.instanceMatrix.needsUpdate = true;
     if (this.voxels.instanceColor) this.voxels.instanceColor.needsUpdate = true;
     this.base.material.color.set(this.callbacks.colorHex(this.callbacks.baseColor()));
+    if (focus) this.base.material.color.lerp(background, 0.8);
+
+    const lines: number[] = [];
+    for (const cell of this.marks.errors) {
+      if (cell[2] >= this.settings.layers) continue;
+      for (let i = 0; i < CELL_EDGES.count; i++) {
+        for (let a = 0; a < 3; a++) {
+          lines.push(ORIGIN[a] + (cell[a] + 0.5) * CELL + CELL_EDGES.getComponent(i, a));
+        }
+      }
+    }
+    this.errorLines.geometry.dispose();
+    this.errorLines.geometry = new THREE.BufferGeometry();
+    this.errorLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+    this.errorLines.visible = lines.length > 0;
     this.requestRender();
   }
 

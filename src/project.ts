@@ -117,8 +117,10 @@ export function parseProject(text: string): Project {
   };
 }
 
-/** Dateiname ohne Zeichen, die auf macOS, Windows oder Linux Probleme machen. */
-export function projectFileName(name: string): string {
+/** Name ohne Zeichen, die auf macOS, Windows oder Linux Probleme machen. */
+export function safeFileName(name: string): string {
   const safe = name.replace(/[\p{Cc}/\\:*?"<>|]+/gu, '-').replace(/^[\s.-]+|[\s.-]+$/g, '');
-  return `${safe || 'keycap'}.keycap.json`;
+  return safe || 'keycap';
 }
+
+export const projectFileName = (name: string) => `${safeFileName(name)}.keycap.json`;

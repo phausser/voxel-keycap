@@ -2,10 +2,13 @@ import Module from 'manifold-3d';
 import wasmUrl from 'manifold-3d/manifold.wasm?url';
 import { loadBackup, storeBackup } from './autosave';
 import { Editor, type EditorSettings, type Tool } from './editor';
+import { buildArchive } from './export';
 import { buildBase, buildPegTest, buildStemTest, type TriMesh } from './geometry';
+import { analyze, type Analysis, type Issue, type Part } from './parts';
 import { FIT_MAX, VOXEL_SIZES, type Fit } from './params';
 import {
-  newProject, parseProject, ProjectError, projectFileName, serializeProject, type Project,
+  newProject, parseProject, ProjectError, projectFileName, safeFileName, serializeProject,
+  type Project,
 } from './project';
 import { toStl } from './stl';
 import { CELL, GRID, VoxelModel } from './voxels';
@@ -22,6 +25,11 @@ function download(name: string, content: BlobPart, type: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+const ISSUE_TEXT: Record<Issue['kind'], string> = {
+  edge: 'Berührt sich nur an Kante oder Ecke. Dort Voxel ergänzen, entfernen oder umfärben.',
+  floating: 'Schwebt: keine Verbindung zum Sockel.',
+};
 
 const TOOLS: Record<string, Tool> = { b: 'draw', e: 'erase', c: 'paint', i: 'pick' };
 
@@ -67,6 +75,67 @@ async function start() {
   // Beim Schließen nicht auf den Timer warten.
   window.addEventListener('pagehide', () => { if (backupTimer) backup(); });
 
+  let analysis: Analysis = { parts: [], issues: [] };
+  let selected: Part | null = null;
+
+  /** Anzeigename; Teile gleicher Farbe werden durchgezählt. */
+  const partName = (part: Part) => {
+    const name = project.palette.find((c) => c.id === part.color)!.name;
+    const same = analysis.parts.filter((p) => p.color === part.color);
+    return same.length > 1 ? `${name} ${same.indexOf(part) + 1}` : name;
+  };
+
+  const showMarks = () => {
+    editor.setMarks({
+      focus: selected && selected.cells,
+      errors: analysis.issues.flatMap((issue) => issue.cells),
+    });
+    editor.refresh();
+  };
+
+  const renderParts = () => {
+    $('parts').replaceChildren(...analysis.parts.map((part) => {
+      const button = document.createElement('button');
+      button.className = 'part';
+      button.setAttribute('aria-pressed', String(part === selected));
+
+      const swatch = document.createElement('span');
+      swatch.className = 'swatch';
+      swatch.style.background = project.palette.find((c) => c.id === part.color)!.hex;
+      const name = document.createElement('span');
+      name.textContent = partName(part);
+      const size = document.createElement('small');
+      size.textContent = `${part.size.join(' × ')} mm`;
+      button.append(swatch, name, size);
+
+      for (const issue of analysis.issues.filter((i) => i.part === part)) {
+        const text = document.createElement('small');
+        text.className = 'error';
+        text.textContent = ISSUE_TEXT[issue.kind];
+        button.append(text);
+      }
+      button.addEventListener('click', () => {
+        selected = selected === part ? null : part;
+        renderParts();
+        showMarks();
+      });
+      return button;
+    }));
+    const bad = new Set(analysis.issues.map((i) => i.part)).size;
+    $<HTMLButtonElement>('export-all').disabled = !analysis.parts.length || bad > 0;
+    $('export-hint').textContent = !analysis.parts.length ? 'Noch keine Voxel gezeichnet.'
+      : bad ? `Export gesperrt: ${bad} ${bad === 1 ? 'Teil hat' : 'Teile haben'} Fehler.`
+        : 'Noch ohne Zapfen und Spiel: Die Teile lassen sich noch nicht zusammenstecken.';
+  };
+
+  /** Nach jeder Änderung an den Voxeln aufrufen. */
+  const updateParts = () => {
+    analysis = analyze(model.entries());
+    selected = null;
+    renderParts();
+    showMarks();
+  };
+
   const updateStatus = () => {
     undo.disabled = !model.canUndo;
     redo.disabled = !model.canRedo;
@@ -92,6 +161,7 @@ async function start() {
       setTool('draw');
     },
     onChange: () => {
+      updateParts();
       updateStatus();
       changed();
     },
@@ -136,6 +206,7 @@ async function start() {
       hex.ariaLabel = `Farbton von ${color.name}`;
       hex.addEventListener('input', () => {
         color.hex = hex.value;
+        renderParts();
         editor.refresh();
         changed();
       });
@@ -148,6 +219,7 @@ async function start() {
         color.name = name.value.trim() || color.name;
         name.value = color.name;
         renderBaseOptions();
+        renderParts();
         changed();
       });
 
@@ -173,7 +245,7 @@ async function start() {
     if (editor.busy) return;
     if (!(action === 'undo' ? model.canUndo : model.canRedo)) return;
     model[action]();
-    editor.refresh();
+    updateParts();
     updateStatus();
     changed();
   };
@@ -267,6 +339,13 @@ async function start() {
       download(`${name}.stl`, toStl(exports[name]()), 'model/stl');
     }));
 
+  $('export-all').addEventListener('click', () => {
+    if (editor.busy) return;
+    const base = { mesh: buildBase(wasm, project.fit), color: project.baseColor };
+    download(`${safeFileName(project.name)}.zip`,
+      buildArchive(base, analysis.parts, project.palette), 'application/zip');
+  });
+
   const applyProject = ({ voxels, ...rest }: Project, isDirty: boolean) => {
     project = rest;
     model.load(voxels);
@@ -281,7 +360,7 @@ async function start() {
     renderPalette();
     showDirty();
     showMessage('');
-    editor.refresh();
+    updateParts();
   };
 
   const dialog = $<HTMLDialogElement>('discard');

@@ -39,11 +39,12 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 
 ## Schritt 4: Teile und STL-Export
 
-- [ ] Teile erkennen (`src/parts.ts`)
-- [ ] Fehler: Kanten-/Eckberührung, schwebende Teile
-- [ ] Teileliste mit Hervorhebung
-- [ ] Voxelteile in saubere Netze umwandeln
-- [ ] ZIP-Export mit einer STL pro Teil
+- [x] Teile erkennen (`src/parts.ts`)
+- [x] Fehler: Kanten-/Eckberührung, schwebende Teile
+- [x] Teileliste mit Hervorhebung
+- [x] Voxelteile in saubere Netze umwandeln
+- [x] ZIP-Export mit einer STL pro Teil
+- [ ] **Pat:** ZIP im Slicer öffnen und auf Reparaturhinweise achten
 
 **Tests:** gleiche Farbe getrennt/verbunden, Diagonalen, schwebende Teile, Maße und geschlossene Netze.
 **Fertig, wenn:** der Slicer alle Teile ohne Reparaturhinweis öffnet. Die Teile haben hier noch keine Zapfen.
@@ -86,4 +87,5 @@ Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die g
 
 ## Später möglich
 
-3MF mit Farben, Mehrfarbdruck, zweifarbiger Sockel, weitere Cap-Größen, 8-mm-Pinsel.
+- 3MF mit Farben, Mehrfarbdruck, zweifarbiger Sockel, weitere Cap-Größen, 8-mm-Pinsel
+- **Google Drive:** Projekte zusätzlich in Drive speichern und von dort öffnen. Ohne eigenen Server, mit der Berechtigung `drive.file` (nur Dateien, die der Editor angelegt hat oder die ausdrücklich freigegeben werden). Lokale Dateien bleiben der Standard. Voraussetzungen: OAuth-Client in der Google Cloud Console (Pat), Datenschutzerklärung klären, Spec anpassen (bisher keine Cloud).

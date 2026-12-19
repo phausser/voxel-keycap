@@ -74,6 +74,7 @@ Tastatur: `B` Zeichnen, `E` Löschen, `C` Einfärben, `I` Pipette, `1`/`2` Voxel
 - Treffen sich Voxel **eines** Teils irgendwo nur an einer Kante oder Ecke, ist das Netz dort nicht sauber druckbar: **Fehler** mit Markierung.
 - Jedes Teil muss über Kontaktflächen, direkt oder über andere Teile, mit dem Sockel verbunden sein. Sonst **Fehler** „schwebt“.
 - Der Sockel bleibt immer ein eigenes Teil, auch wenn Voxel darüber dieselbe Farbe haben.
+- Das betrifft auch Farbwechsel: Liegen zwei eingesetzte Teile diagonal zueinander, hängt das umgebende Teil dort nur an einer Kante.
 - Die Teileliste zeigt Name, Farbe, Maße und Status. Auswahl hebt das Teil hervor.
 
 ## 7. Steckverbindungen
@@ -136,7 +137,7 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus�
 
 ## 9. Technik
 
-- TypeScript, Vite, Three.js, manifold-3d (WASM), Vitest, Oxlint. Kein Server, alle Daten bleiben lokal.
+- TypeScript, Vite, Three.js, manifold-3d (WASM), fflate (ZIP), Vitest, Oxlint. Kein Server, alle Daten bleiben lokal.
 - Voxel-, Teile- und Stecklogik ist reines TypeScript ohne Three.js und damit einzeln testbar.
 - CI mit GitHub Actions: Lint, Tests und Build. Nach Erfolg auf `main` automatische Veröffentlichung auf GitHub Pages.
 - Zielbrowser: aktuelles Chrome, Safari und Firefox am Desktop.

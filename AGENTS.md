@@ -27,11 +27,13 @@ Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfr
 | `src/geometry.ts` | Sockel und Testteile mit manifold-3d |
 | `src/stl.ts` | Binärer STL-Export |
 | `src/voxels.ts` | Voxelmodell, Undo, Raster- und Strahlberechnung |
+| `src/parts.ts` | Teile erkennen, Fehlerprüfung, Netze der Voxelteile |
+| `src/export.ts` | ZIP mit einer STL pro Teil |
 | `src/project.ts` | Projektformat: Schreiben, Lesen, Prüfen |
 | `src/autosave.ts` | Automatische Sicherung im Browser |
 | `src/editor.ts` | Three.js-Ansicht und Mausbedienung |
 | `src/main.ts` | Seitenleiste, Palette, Tastenkürzel, Laden/Speichern |
-| `test/` | Tests für Geometrie, Voxellogik und Projektformat |
+| `test/` | Tests für Geometrie, Voxellogik, Teile und Projektformat |
 
 ## Regeln
 
@@ -40,10 +42,11 @@ Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfr
 - **Raster:** Basisvoxel 2 mm. 4 mm ist nur eine Pinselgröße und wird nicht gespeichert.
 - **Trennung:** Voxel-, Teile- und Stecklogik bleibt frei von Three.js und DOM und bekommt Tests.
 - **WASM-Speicher:** Objekte aus manifold-3d werden nicht automatisch freigegeben. In `geometry.ts` jedes neue Objekt mit `t(...)` erfassen, auch Zwischenergebnisse.
-- **Netze:** Jedes exportierte Teil ist genau ein geschlossener Körper. Neue Geometrie mit `inspect` in `test/geometry.test.ts` prüfen.
+- **Netze:** Jedes exportierte Teil ist genau ein geschlossener Körper. Neue Geometrie mit `inspect` aus `test/inspect.ts` prüfen.
 - **Undo:** Änderungen an Voxeln laufen über `begin`, `apply`, `commit` des Modells.
 - **Projektformat:** Neue Felder in `parseProject` prüfen. Inkompatible Änderungen erhöhen `VERSION`; alte Dateien müssen ladbar bleiben.
 - **Änderungen melden:** Was am Projekt geändert wird, muss in `main.ts` `changed()` auslösen, sonst fehlt es in der Sicherung.
+- **Teile neu berechnen:** Nach jeder Änderung an Voxeln in `main.ts` `updateParts()` aufrufen.
 - **Sprache:** Oberfläche, Kommentare und Dokumentation auf Deutsch, Bezeichner im Code auf Englisch.
 
 Änderungen an der Bedienung zusätzlich im Browser ausprobieren, die Tests decken sie nicht ab.
