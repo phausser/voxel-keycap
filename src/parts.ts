@@ -1,6 +1,6 @@
 import type { TriMesh } from './geometry';
 import { BASE } from './params';
-import { CELL, cellAt, GRID, indexOf, inGrid, type Vec3 } from './voxels';
+import { CELL, cellAt, GRID, indexOf, inGrid, ORIGIN, type Vec3 } from './voxels';
 
 /** Zusammenhängende Voxel einer Farbe. Wird als ein Stück gedruckt. */
 export interface Part {
@@ -11,7 +11,7 @@ export interface Part {
 }
 
 export interface Issue {
-  kind: 'edge' | 'floating';
+  kind: 'edge' | 'floating' | 'jammed';
   part: Part;
   /** Zu markierende Voxel. */
   cells: Vec3[];
@@ -23,14 +23,14 @@ export interface Analysis {
   issues: Issue[];
 }
 
-const NEIGHBORS: readonly Vec3[] = [
+export const NEIGHBORS: readonly Vec3[] = [
   [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
 ];
-const add = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const add = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const neighbors = (cell: Readonly<Vec3>) => NEIGHBORS.map((n) => add(cell, n)).filter(inGrid);
 
 /** Liegt die Zelle auf der Sockeloberseite auf? */
-function restsOnBase([x, y, z]: Readonly<Vec3>): boolean {
+export function restsOnBase([x, y, z]: Readonly<Vec3>): boolean {
   const margin = (GRID[0] - BASE.topSize / CELL) / 2;
   return z === 0 && [x, y].every((v) => v >= margin && v < GRID[0] - margin);
 }
@@ -133,12 +133,11 @@ export function analyze(entries: Iterable<readonly [Vec3, string]>): Analysis {
 }
 
 /**
- * Geschlossenes Netz eines Teils in mm, mittig bei x/y = 0 und auf z = 0 abgelegt.
+ * Geschlossenes Netz der Voxel eines Teils in mm, an seinem Platz in der Figur.
  * Benachbarte Flächen teilen sich ihre Eckpunkte.
  */
 export function meshPart(part: Part): TriMesh {
   const own = new Set(part.cells.map(indexOf));
-  const { min, size } = bounds(part.cells);
   const positions: number[] = [];
   const indices: number[] = [];
   const known = new Map<string, number>();
@@ -148,11 +147,7 @@ export function meshPart(part: Part): TriMesh {
     if (i === undefined) {
       i = known.size;
       known.set(key, i);
-      positions.push(
-        (p[0] - min[0]) * CELL - size[0] / 2,
-        (p[1] - min[1]) * CELL - size[1] / 2,
-        (p[2] - min[2]) * CELL,
-      );
+      positions.push(...p.map((v, a) => ORIGIN[a] + v * CELL));
     }
     return i;
   };
@@ -174,4 +169,24 @@ export function meshPart(part: Part): TriMesh {
     }
   }
   return { positions: new Float32Array(positions), indices: new Uint32Array(indices) };
+}
+
+/** Dreht side nach unten und legt das Netz mittig auf z = 0 ab. */
+export function layDown({ positions, indices }: TriMesh, side: Readonly<Vec3>): TriMesh {
+  const axis = side.findIndex((v) => v !== 0);
+  const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+  // Beide Fälle sind echte Drehungen, gespiegelt wird nie.
+  const [order, sign] = side[axis] < 0 ? [[u, v, axis], 1] : [[v, u, axis], -1];
+  const turned = positions.map((_, i) => {
+    const a = i % 3;
+    return positions[i - a + order[a]] * (a === 2 ? sign : 1);
+  });
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  turned.forEach((p, i) => {
+    min[i % 3] = Math.min(min[i % 3], p);
+    max[i % 3] = Math.max(max[i % 3], p);
+  });
+  const origin = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2]];
+  return { positions: turned.map((p, i) => p - origin[i % 3]), indices };
 }

@@ -25,6 +25,15 @@ export interface Marks {
   errors: readonly Vec3[];
 }
 
+/** Fertiges Teil in der Explosionsansicht. */
+export interface ExplodedPart {
+  mesh: TriMesh;
+  color: string;
+  /** Verschiebung in mm bei voll auseinandergezogener Figur. */
+  offset: Readonly<Vec3>;
+  cells: readonly Vec3[];
+}
+
 interface Callbacks {
   colorHex(id: string): string;
   baseColor(): string;
@@ -82,6 +91,7 @@ export class Editor {
     new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({ color: '#ff3b30', depthTest: false }),
   );
+  private exploded: { source: ExplodedPart; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> }[] = [];
   private marks: Marks = { focus: null, errors: [] };
   private pointer: { x: number; y: number } | null = null;
   private stroke: { plane: DrawPlane; cells: readonly Cell[]; mode: Mode } | null = null;
@@ -167,6 +177,37 @@ export class Editor {
     this.marks = marks;
   }
 
+  /**
+   * Zeigt statt der Voxel die fertigen Teile; eine leere Liste beendet die Ansicht.
+   * Solange sie offen ist, lässt sich nichts bearbeiten.
+   */
+  setExploded(parts: readonly ExplodedPart[]) {
+    for (const { mesh } of this.exploded) {
+      this.scene.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+    this.exploded = parts.map((source) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(source.mesh.positions, 3));
+      geometry.setIndex(new THREE.BufferAttribute(source.mesh.indices, 1));
+      const mesh = new THREE.Mesh(
+        geometry, new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }));
+      this.scene.add(mesh);
+      return { source, mesh };
+    });
+    this.voxels.visible = !parts.length;
+    this.refresh();
+  }
+
+  /** 0 = zusammengesteckt, 1 = ganz auseinandergezogen. */
+  setSpread(amount: number) {
+    for (const { source, mesh } of this.exploded) {
+      mesh.position.set(...(source.offset.map((v) => v * amount) as Vec3));
+    }
+    this.requestRender();
+  }
+
   /** Überträgt Modell, Farben und Schichten in die Ansicht. */
   refresh() {
     const matrix = new THREE.Matrix4();
@@ -188,6 +229,10 @@ export class Editor {
     if (this.voxels.instanceColor) this.voxels.instanceColor.needsUpdate = true;
     this.base.material.color.set(this.callbacks.colorHex(this.callbacks.baseColor()));
     if (focus) this.base.material.color.lerp(background, 0.8);
+    for (const { source, mesh } of this.exploded) {
+      mesh.material.color.set(this.callbacks.colorHex(source.color));
+      if (focus && !focus.has(indexOf(source.cells[0]))) mesh.material.color.lerp(background, 0.8);
+    }
 
     const lines: number[] = [];
     for (const cell of this.marks.errors) {
@@ -268,6 +313,10 @@ export class Editor {
 
   private onDown = (event: PointerEvent) => {
     if (event.button !== 0 || this.stroke) return;
+    if (this.exploded.length) {
+      this.controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      return;
+    }
     const { clientX: x, clientY: y } = event;
     const cells = this.model.snapshot();
     const hit = this.hit(this.rayAt(x, y), cells);
@@ -316,7 +365,7 @@ export class Editor {
   private updatePreview() {
     for (const p of this.previews) p.visible = false;
     const { tool } = this.settings;
-    if (!this.pointer || tool === 'pick') return;
+    if (!this.pointer || tool === 'pick' || this.exploded.length) return;
     const cells = this.stroke?.cells ?? this.model.snapshot();
     const aim = this.aim(this.pointer.x, this.pointer.y, tool, cells);
     if (!aim) return;

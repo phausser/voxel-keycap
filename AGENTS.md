@@ -24,11 +24,12 @@ Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfr
 | Datei | Inhalt |
 |---|---|
 | `src/params.ts` | Alle Maße von Sockel und Passungen |
-| `src/geometry.ts` | Sockel und Testteile mit manifold-3d |
+| `src/geometry.ts` | Sockel, Testteile und fertige Teile mit manifold-3d |
 | `src/stl.ts` | Binärer STL-Export |
 | `src/voxels.ts` | Voxelmodell, Undo, Raster- und Strahlberechnung |
-| `src/parts.ts` | Teile erkennen, Fehlerprüfung, Netze der Voxelteile |
-| `src/export.ts` | ZIP mit einer STL pro Teil |
+| `src/parts.ts` | Teile erkennen, Fehlerprüfung, Voxelnetze, Ablegen auf dem Druckbett |
+| `src/assembly.ts` | Montagereihenfolge, Steckrichtung, Zapfen, Drucklage |
+| `src/export.ts` | ZIP mit einer STL pro Teil und `montage.txt` |
 | `src/project.ts` | Projektformat: Schreiben, Lesen, Prüfen |
 | `src/autosave.ts` | Automatische Sicherung im Browser |
 | `src/editor.ts` | Three.js-Ansicht und Mausbedienung |

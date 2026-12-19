@@ -1,6 +1,7 @@
-import { zipSync, type Zippable } from 'fflate';
+import { strToU8, zipSync, type Zippable } from 'fflate';
+import { printSide, type Step } from './assembly';
 import type { TriMesh } from './geometry';
-import { meshPart, type Part } from './parts';
+import { layDown } from './parts';
 import type { PaletteColor } from './project';
 import { toStl } from './stl';
 
@@ -14,17 +15,39 @@ export function slug(text: string): string {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'farbe';
 }
 
-/** ZIP mit einer STL pro Teil, Sockel zuerst. */
+/** Von wo ein Teil eingesteckt wird, vom Betrachter vor der Taste aus gesehen. */
+export function insertedFrom([x, y]: Step['out']): string {
+  if (x) return x > 0 ? 'von rechts' : 'von links';
+  if (y) return y > 0 ? 'von hinten' : 'von vorn';
+  return 'von oben';
+}
+
+function holdText({ joint, pegs }: Step): string {
+  if (joint === 'peg') return pegs.length === 1 ? '1 Zapfen' : `${pegs.length} Zapfen`;
+  return joint === 'pocket' ? 'sitzt in einer Tasche, bei Bedarf kleben' : 'KLEBEN';
+}
+
+/** ZIP mit Sockel, einer STL pro Teil in Montagereihenfolge und Anleitung. */
 export function buildArchive(
-  base: { mesh: TriMesh; color: string }, parts: readonly Part[], palette: readonly PaletteColor[],
+  name: string, base: { mesh: TriMesh; color: string },
+  steps: readonly Step[], meshes: readonly TriMesh[], palette: readonly PaletteColor[],
 ): Uint8Array<ArrayBuffer> {
-  const colorSlug = (id: string) => slug(palette.find((c) => c.id === id)!.name);
-  const files: Zippable = {
-    [`00_sockel_${colorSlug(base.color)}.stl`]: new Uint8Array(toStl(base.mesh)),
-  };
-  parts.forEach((part, i) => {
-    const number = String(i + 1).padStart(2, '0');
-    files[`${number}_${colorSlug(part.color)}.stl`] = new Uint8Array(toStl(meshPart(part)));
+  const colorName = (id: string) => palette.find((c) => c.id === id)!.name;
+  const baseFile = `00_sockel_${slug(colorName(base.color))}.stl`;
+  const files: Zippable = { [baseFile]: new Uint8Array(toStl(base.mesh)) };
+  const lines = [
+    `Montage: ${name}`, '',
+    'Alles in 100 % und in der exportierten Lage drucken.',
+    'Richtungen gelten von vorn gesehen.', '',
+    `0. ${baseFile}: Sockel, ${colorName(base.color)}`,
+  ];
+  steps.forEach((step, i) => {
+    const color = colorName(step.part.color);
+    const file = `${String(i + 1).padStart(2, '0')}_${slug(color)}.stl`;
+    files[file] = new Uint8Array(toStl(layDown(meshes[i], printSide(step))));
+    const loose = step.loose ? '; hält erst, wenn die folgenden Teile sitzen' : '';
+    lines.push(`${i + 1}. ${file}: ${color}, ${insertedFrom(step.out)} einsetzen, ${holdText(step)}${loose}`);
   });
+  files['montage.txt'] = strToU8(`${lines.join('\r\n')}\r\n`);
   return zipSync(files);
 }

@@ -1,10 +1,13 @@
-import { unzipSync } from 'fflate';
+import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, test } from 'vitest';
 import { buildArchive, slug } from '../src/export';
-import { analyze, meshPart } from '../src/parts';
+import { planAssembly } from '../src/assembly';
+import { analyze, layDown, meshPart } from '../src/parts';
 import { newProject } from '../src/project';
 import { CELL, type Vec3 } from '../src/voxels';
 import { inspect } from './inspect';
+
+const flat = (part: Parameters<typeof meshPart>[0]) => layDown(meshPart(part), [0, 0, -1]);
 
 const white = (...cells: Vec3[]) => cells.map((c): [Vec3, string] => [c, 'white']);
 const black = (...cells: Vec3[]) => cells.map((c): [Vec3, string] => [c, 'black']);
@@ -78,7 +81,7 @@ describe('Netz', () => {
     ['Ring', [[3, 3, 0], [4, 3, 0], [5, 3, 0], [3, 4, 0], [5, 4, 0], [3, 5, 0], [4, 5, 0], [5, 5, 0]], 1],
   ])('%s: geschlossen, maßhaltig, auf z = 0', (_name, cells, shells) => {
     const part = analyze(white(...cells)).parts[0];
-    const r = inspect(meshPart(part));
+    const r = inspect(flat(part));
     expect(r.watertight).toBe(true);
     expect(r.shells).toBe(shells);
     expect(r.volume).toBeCloseTo(cells.length * CELL ** 3, 3);
@@ -110,11 +113,15 @@ describe('Netz', () => {
   });
 });
 
-test('ZIP enthält Sockel und eine STL pro Teil', () => {
+test('ZIP enthält Sockel, eine STL pro Teil und die Anleitung', () => {
   const { parts } = analyze([...white([4, 4, 0]), ...black([4, 4, 1], [4, 4, 2])]);
   const base = { mesh: meshPart(parts[0]), color: 'black' };
-  const files = unzipSync(buildArchive(base, parts, newProject().palette));
-  expect(Object.keys(files)).toEqual(['00_sockel_schwarz.stl', '01_weiss.stl', '02_schwarz.stl']);
+  const { steps } = planAssembly(parts);
+  const meshes = steps.map((s) => meshPart(s.part));
+  const files = unzipSync(buildArchive('Hund', base, steps, meshes, newProject().palette));
+  expect(Object.keys(files)).toEqual(
+    ['00_sockel_schwarz.stl', '01_weiss.stl', '02_schwarz.stl', 'montage.txt']);
+  expect(strFromU8(files['montage.txt'])).toContain('2. 02_schwarz.stl: Schwarz, von oben einsetzen, KLEBEN');
   expect(files['01_weiss.stl'].byteLength).toBe(84 + 12 * 50);
 });
 

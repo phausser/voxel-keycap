@@ -80,25 +80,28 @@ Tastatur: `B` Zeichnen, `E` Löschen, `C` Einfärben, `I` Pipette, `1`/`2` Voxel
 ## 7. Steckverbindungen
 
 ### Montage
-- Der Editor sucht eine Reihenfolge, in der jedes Teil geradlinig entlang einer der sechs Achsrichtungen eingesetzt werden kann.
+- Der Editor sucht eine Reihenfolge, in der jedes Teil geradlinig von oben oder von einer der vier Seiten eingesetzt werden kann. Von unten ist der Sockel im Weg.
 - Verfahren: rückwärts zerlegen. Ein Teil ist lösbar, wenn sein Weg nach außen frei ist. Wiederholen, bis nur der Sockel übrig ist.
+- Bevorzugt werden Teile, die den Rest nicht vom Sockel trennen, dann Richtungen mit Zapfen, dann Taschen, dann von oben.
+- Ein Teil, das beim Einsetzen noch keine Verbindung zum Sockel hat, wird in der Anleitung vermerkt.
+- Die Montage wird erst berechnet, wenn Abschnitt 6 keine Fehler meldet.
 - Bleiben Teile übrig, sind sie verhakt: **Fehler** mit Markierung.
 - Grenze: Baugruppen, die nur gemeinsam bewegt werden können, erkennt Version 1 nicht und meldet sie als verhakt.
 
 ### Zapfen **[A]**
 - Zapfen zeigen immer in Steckrichtung. Das zuletzt eingesetzte Teil trägt den Zapfen, das Gegenstück das Loch.
 - **Figur auf Sockel:** Zapfen Ø 3 mm für die vorhandenen Löcher, 2,8 mm lang. Ein Zapfen entsteht nur, wenn das Voxelteil seinen Querschnitt vollständig bedeckt.
-- **Teil an Teil:** ab 4 × 4 mm Kontaktfläche ein runder Zapfen Ø 2 mm, 1,8 mm lang; Loch 2 mm tief. Bei großen Flächen zwei Zapfen gegen Verdrehen.
-- Um jedes Loch und an seinem Boden bleiben mindestens 0,8 mm Material. Passt das nicht, entsteht kein Zapfen.
-- Kein Zapfen möglich, aber Teil sitzt in einer Tasche: zulässig.
+- **Teil an Teil:** ab 4 × 4 mm Auflage ein runder Zapfen, 1,8 mm lang, in einem Loch Ø 2,1 mm, 2 mm tief. Der Zapfen ist um das Spiel dünner, mit Standardwert Ø 1,8 mm. Das Gegenstück muss dort 4 mm dick sein. Ist Platz, bekommt ein Teil zwei Zapfen gegen Verdrehen, möglichst weit auseinander. Sockelzapfen zählen mit.
+- Um jedes Loch und an seinem Boden bleiben mit Standardspiel mindestens 0,8 mm Material. Passt das nicht, entsteht kein Zapfen. Löcher teilen sich nie einen Voxel.
+- Kein Zapfen möglich, aber das Teil sitzt in einer Tasche, ist also quer zur Steckrichtung von allen vier Seiten gehalten: zulässig. Die Anleitung empfiehlt bei Bedarf Kleber.
 - Weder Zapfen noch Tasche: **Warnung** „muss geklebt werden“.
 
 ### Spiel
-- Es wird nur an Kontaktflächen zwischen Teilen abgezogen, nie an sichtbaren Außenflächen.
+- Abgezogen wird beim später eingesetzten Teil, und zwar überall dort, wo es auf seinem Weg seitlich an anderen Teilen oder der Sockeloberseite vorbeigleitet. Alle übrigen Außenflächen behalten ihr Maß.
 - Seitliche Kontaktflächen und Zapfen erhalten Spiel. Auflageflächen quer zur Steckrichtung bleiben bündig.
 
 ### Anzeige
-Ein Regler zieht die Teile entlang ihrer Steckrichtung auseinander (Explosionsansicht).
+Ein Regler zieht die fertigen Teile mit Zapfen und Löchern entlang ihrer Steckrichtung auseinander (Explosionsansicht). Solange er nicht auf „aus“ steht, lässt sich nichts zeichnen. Jede Änderung an der Figur oder am Zapfenspiel setzt ihn zurück.
 
 ## 8. Dateien
 
@@ -131,7 +134,7 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus�
 ### Export
 - ZIP mit einer binären STL pro Teil, 1 Einheit = 1 mm. Namen: `00_sockel_schwarz.stl`, `01_weiss.stl`, fortlaufend in Montagereihenfolge.
 - `montage.txt` nennt Reihenfolge, Farbe, Steckrichtung und zu klebende Teile.
-- Jedes Teil liegt auf z = 0. Die Ausrichtung soll Überhänge klein halten **[A]**.
+- Jedes Teil liegt auf z = 0. Gewählt wird die Seite mit dem kleinsten Überhang, bei Gleichstand die mit der größten Auflage. Zapfen zeigen möglichst nicht nach unten **[A]**.
 - Jede STL ist genau ein geschlossener Körper.
 - **Fehler** blockieren den Export, **Warnungen** nicht.
 

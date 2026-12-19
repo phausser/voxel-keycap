@@ -47,15 +47,15 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 - [ ] **Pat:** ZIP im Slicer öffnen und auf Reparaturhinweise achten
 
 **Tests:** gleiche Farbe getrennt/verbunden, Diagonalen, schwebende Teile, Maße und geschlossene Netze.
-**Fertig, wenn:** der Slicer alle Teile ohne Reparaturhinweis öffnet. Die Teile haben hier noch keine Zapfen.
+**Fertig, wenn:** der Slicer alle Teile ohne Reparaturhinweis öffnet.
 
 ## Schritt 5: Zusammenstecken
 
-- [ ] Steckrichtung und Montagereihenfolge (`src/assembly.ts`)
-- [ ] Spiel an Kontaktflächen
-- [ ] Zapfen zum Sockel, danach Zapfen zwischen Teilen
-- [ ] Meldungen „verhakt“ und „muss geklebt werden“
-- [ ] Explosionsansicht, `montage.txt`, Druckausrichtung
+- [x] Steckrichtung und Montagereihenfolge (`src/assembly.ts`)
+- [x] Spiel an Kontaktflächen
+- [x] Zapfen zum Sockel, danach Zapfen zwischen Teilen
+- [x] Meldungen „verhakt“ und „muss geklebt werden“
+- [x] Explosionsansicht, `montage.txt`, Druckausrichtung
 - [ ] **Pat:** kleine Testfigur mit zwei Farben drucken
 
 **Tests:** einfache Stapel, eingeschlossene Teile, Taschen, Mindestwandstärken. Zusammengesetzte Teile dürfen sich nicht überschneiden.
@@ -80,7 +80,7 @@ Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die g
 | Risiko | Umgang |
 |---|---|
 | Kreuz passt nicht oder der Schaft reißt | Teststreifen zuerst, Wert einstellbar |
-| Zapfen Ø 2 mm brechen beim FDM-Druck | Früh mit kleiner Figur testen; Alternative: eckige Zapfen oder Kleben |
+| Zapfen Ø 1,8 mm brechen beim FDM-Druck | Früh mit kleiner Figur testen; Alternative: eckige Zapfen oder Kleben |
 | Kleine Teile bieten keinen Platz für Zapfen | Taschen nutzen, sonst Klebehinweis |
 | Überhänge der Figur brauchen Stützen | Druckausrichtung pro Teil, Hinweis in der README |
 | Hohe Figuren machen die Taste kopflastig | Beim Abnahmedruck prüfen, Arbeitsraum notfalls begrenzen |

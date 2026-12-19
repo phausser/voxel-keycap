@@ -1,9 +1,10 @@
 import Module from 'manifold-3d';
 import wasmUrl from 'manifold-3d/manifold.wasm?url';
+import { planAssembly, type Assembly, type Step } from './assembly';
 import { loadBackup, storeBackup } from './autosave';
 import { Editor, type EditorSettings, type Tool } from './editor';
 import { buildArchive } from './export';
-import { buildBase, buildPegTest, buildStemTest, type TriMesh } from './geometry';
+import { buildBase, buildParts, buildPegTest, buildStemTest, type TriMesh } from './geometry';
 import { analyze, type Analysis, type Issue, type Part } from './parts';
 import { FIT_MAX, VOXEL_SIZES, type Fit } from './params';
 import {
@@ -11,7 +12,7 @@ import {
   type Project,
 } from './project';
 import { toStl } from './stl';
-import { CELL, GRID, VoxelModel } from './voxels';
+import { CELL, GRID, VoxelModel, type Vec3 } from './voxels';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -29,7 +30,11 @@ function download(name: string, content: BlobPart, type: string) {
 const ISSUE_TEXT: Record<Issue['kind'], string> = {
   edge: 'Berührt sich nur an Kante oder Ecke. Dort Voxel ergänzen, entfernen oder umfärben.',
   floating: 'Schwebt: keine Verbindung zum Sockel.',
+  jammed: 'Verhakt: lässt sich nicht einzeln einsetzen. Weg nach außen freimachen oder umfärben.',
 };
+
+/** Weg pro Schritt in der Explosionsansicht bei 100 %, in mm. */
+const EXPLODE_STEP = 8;
 
 const TOOLS: Record<string, Tool> = { b: 'draw', e: 'erase', c: 'paint', i: 'pick' };
 
@@ -76,6 +81,7 @@ async function start() {
   window.addEventListener('pagehide', () => { if (backupTimer) backup(); });
 
   let analysis: Analysis = { parts: [], issues: [] };
+  let assembly: Assembly = { steps: [], jammed: [] };
   let selected: Part | null = null;
 
   /** Anzeigename; Teile gleicher Farbe werden durchgezählt. */
@@ -92,6 +98,8 @@ async function start() {
     });
     editor.refresh();
   };
+
+  const stepOf = (part: Part): Step | undefined => assembly.steps.find((s) => s.part === part);
 
   const renderParts = () => {
     $('parts').replaceChildren(...analysis.parts.map((part) => {
@@ -114,6 +122,12 @@ async function start() {
         text.textContent = ISSUE_TEXT[issue.kind];
         button.append(text);
       }
+      if (stepOf(part)?.joint === 'glue') {
+        const text = document.createElement('small');
+        text.className = 'warning';
+        text.textContent = 'Muss geklebt werden: kein Platz für einen Zapfen.';
+        button.append(text);
+      }
       button.addEventListener('click', () => {
         selected = selected === part ? null : part;
         renderParts();
@@ -125,13 +139,50 @@ async function start() {
     $<HTMLButtonElement>('export-all').disabled = !analysis.parts.length || bad > 0;
     $('export-hint').textContent = !analysis.parts.length ? 'Noch keine Voxel gezeichnet.'
       : bad ? `Export gesperrt: ${bad} ${bad === 1 ? 'Teil hat' : 'Teile haben'} Fehler.`
-        : 'Noch ohne Zapfen und Spiel: Die Teile lassen sich noch nicht zusammenstecken.';
+        : 'Sockel, Teile in Montagereihenfolge und Anleitung (montage.txt).';
   };
+
+  const explode = $<HTMLInputElement>('explode');
+  /** Sind die Teile für die Explosionsansicht schon berechnet? */
+  let exploded = false;
+  const showExploded = () => {
+    const amount = explode.valueAsNumber / 100;
+    $('explode-value').textContent = amount ? `${explode.value} %` : 'aus';
+    if ((amount > 0) !== exploded) {
+      exploded = amount > 0;
+      const meshes = exploded ? buildParts(wasm, assembly.steps, project.fit) : [];
+      editor.setExploded(meshes.map((mesh, i) => {
+        const { part, offset } = assembly.steps[i];
+        return {
+          mesh, color: part.color, cells: part.cells,
+          offset: offset.map((v) => v * EXPLODE_STEP) as Vec3,
+        };
+      }));
+    }
+    editor.setSpread(amount);
+  };
+  const closeExploded = () => {
+    explode.value = '0';
+    showExploded();
+  };
+  explode.addEventListener('input', () => {
+    if (!editor.busy) showExploded();
+  });
 
   /** Nach jeder Änderung an den Voxeln aufrufen. */
   const updateParts = () => {
     analysis = analyze(model.entries());
+    assembly = { steps: [], jammed: [] };
+    if (!analysis.issues.length) {
+      assembly = planAssembly(analysis.parts);
+      const { steps, jammed } = assembly;
+      // Teileliste und Dateien laufen in Montagereihenfolge.
+      analysis.parts = [...steps.map((s) => s.part), ...jammed];
+      analysis.issues = jammed.map((part) => ({ kind: 'jammed', part, cells: part.cells }));
+    }
     selected = null;
+    closeExploded();
+    explode.disabled = !analysis.parts.length || analysis.issues.length > 0;
     renderParts();
     showMarks();
   };
@@ -326,7 +377,7 @@ async function start() {
       show();
     };
   };
-  const showFit = [bindFit('stem', updateBase), bindFit('peg', () => {})];
+  const showFit = [bindFit('stem', updateBase), bindFit('peg', closeExploded)];
 
   const exports: Record<string, () => TriMesh> = {
     'sockel': () => buildBase(wasm, project.fit),
@@ -343,7 +394,10 @@ async function start() {
     if (editor.busy) return;
     const base = { mesh: buildBase(wasm, project.fit), color: project.baseColor };
     download(`${safeFileName(project.name)}.zip`,
-      buildArchive(base, analysis.parts, project.palette), 'application/zip');
+      buildArchive(
+        project.name, base, assembly.steps,
+        buildParts(wasm, assembly.steps, project.fit), project.palette,
+      ), 'application/zip');
   });
 
   const applyProject = ({ voxels, ...rest }: Project, isDirty: boolean) => {

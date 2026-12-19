@@ -59,6 +59,9 @@
     <section>
       <h2>Teile</h2>
       <div id="parts"></div>
+      <label><span>Auseinanderziehen <output id="explode-value"></output></span>
+        <input id="explode" type="range" min="0" max="100" step="1" value="0" autocomplete="off" disabled>
+      </label>
       <button id="export-all" disabled>Alle Teile als ZIP</button>
       <small id="export-hint"></small>
     </section>
@@ -74,7 +77,7 @@
       </label>
       <label><span>Spiel am Zapfen <output id="fit-peg-value"></output></span>
         <input id="fit-peg" type="range" min="0" step="0.01" autocomplete="off">
-        <small>Pro Seite. Wirkt auf den Zapfen-Test.</small>
+        <small>Pro Seite. Wirkt auf Zapfen und seitliche Kontaktflächen aller Teile sowie auf den Zapfen-Test.</small>
       </label>
       <button data-export="sockel">Sockel als STL</button>
       <button data-export="test-kreuz">Kreuz-Test als STL</button>

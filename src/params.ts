@@ -26,6 +26,12 @@ export const BASE = {
   pegLength: 2.8,
 } as const;
 
+/**
+ * Zapfen zwischen Teilen. Das Loch sitzt mittig in einem 4 × 4 × 4 mm großen Block;
+ * mit Standardspiel bleiben ringsum 0,8 mm und am Boden 2 mm Material.
+ */
+export const JOINT = { holeDiameter: 2.1, holeDepth: 2, pegLength: 1.8 } as const;
+
 export const VOXEL_SIZES = [2, 4] as const;
 
 export interface Fit {

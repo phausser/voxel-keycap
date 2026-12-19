@@ -1,5 +1,8 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
-import { BASE, STEM_TEST_VALUES, VOXEL_SIZES, type Fit } from './params';
+import { axisOf, type Step } from './assembly';
+import { BASE, JOINT, STEM_TEST_VALUES, VOXEL_SIZES, type Fit } from './params';
+import { meshPart } from './parts';
+import { CELL, ORIGIN, type Vec3 } from './voxels';
 
 export interface TriMesh {
   positions: Float32Array;
@@ -118,4 +121,87 @@ export function buildPegTest(m: ManifoldToplevel, fit: Fit): TriMesh {
         .translate(side * BASE.pegOffset, 0, thickness - EPS)));
     return t(m.Manifold.union([plate, ...pegs]));
   });
+}
+
+/** Zylinder von from bis to entlang out, gemessen ab center. */
+function pin(
+  m: ManifoldToplevel, t: Track, center: Vec3, out: Vec3, from: number, to: number, r: number,
+): Manifold {
+  const axis = axisOf(out);
+  const upright = t(m.Manifold.cylinder(to - from, r, r, CIRCLE, true));
+  const turned = axis === 2 ? upright
+    : t(upright.rotate(axis === 1 ? 90 : 0, axis === 0 ? 90 : 0, 0));
+  const middle = (from + to) / 2;
+  return t(turned.translate(center.map((v, a) => v + out[a] * middle) as Vec3));
+}
+
+/**
+ * Platz, den ein Teil auf seinem Weg an den schon eingesetzten Teilen vorbei braucht:
+ * deren Zellen, quer zur Steckrichtung um das Spiel vergrößert und nach innen verlängert.
+ */
+function sideClearance(
+  m: ManifoldToplevel, t: Track, { part, out }: Step, earlier: readonly Step[], gap: number,
+): Manifold[] {
+  if (gap <= 0) return [];
+  const axis = axisOf(out);
+  const sign = out[axis];
+  const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+  const key = (a: number, b: number) => a * 100 + b;
+  const near = new Set<number>();
+  let lowest = Infinity;
+  for (const c of part.cells) {
+    lowest = Math.min(lowest, c[axis] * sign);
+    for (const du of [-1, 0, 1]) for (const dv of [-1, 0, 1]) near.add(key(c[u] + du, c[v] + dv));
+  }
+  /** Äußerste Zelle je Spalte. */
+  const columns = new Map<number, Vec3>();
+  for (const cell of earlier.flatMap((s) => s.part.cells)) {
+    const k = key(cell[u], cell[v]);
+    if (!near.has(k) || cell[axis] * sign < lowest) continue;
+    const known = columns.get(k);
+    if (!known || known[axis] * sign < cell[axis] * sign) columns.set(k, cell);
+  }
+  const FAR = 100;
+  const box = (min: Vec3, max: Vec3) =>
+    t(t(m.Manifold.cube(max.map((x, a) => x - min[a]) as Vec3)).translate(min));
+  const cuts = [...columns.values()].map((cell) => {
+    const min = cell.map((x, a) => ORIGIN[a] + x * CELL - (a === axis ? 0 : gap)) as Vec3;
+    const max = cell.map((x, a) => ORIGIN[a] + (x + 1) * CELL + (a === axis ? 0 : gap)) as Vec3;
+    if (sign > 0) min[axis] = -FAR;
+    else max[axis] = FAR;
+    return box(min, max);
+  });
+  if (axis !== 2) {
+    // Seitlich eingeschobene Teile gleiten über die Sockeloberseite.
+    const half = BASE.topSize / 2;
+    const min: Vec3 = [-half - gap, -half - gap, 0];
+    const max: Vec3 = [half + gap, half + gap, BASE.height + gap];
+    min[axis] = sign > 0 ? -FAR : -half;
+    max[axis] = sign > 0 ? half : FAR;
+    cuts.push(box(min, max));
+  }
+  return cuts;
+}
+
+/** Alle Teile mit Zapfen, Löchern und Spiel, an ihrem Platz in der Figur. */
+export function buildParts(m: ManifoldToplevel, steps: readonly Step[], fit: Fit): TriMesh[] {
+  return steps.map((step, i) => toMesh((t) => {
+    const raw = meshPart(step.part);
+    const voxels = t(new m.Manifold(new m.Mesh({
+      numProp: 3, vertProperties: raw.positions, triVerts: raw.indices,
+    })));
+    const gaps = sideClearance(m, t, step, steps.slice(0, i), fit.peg);
+    const body = gaps.length ? t(voxels.subtract(t(m.Manifold.union(gaps)))) : voxels;
+    const pegs = step.pegs.map(({ center, host }) => {
+      const [diameter, length] = host
+        ? [JOINT.holeDiameter, JOINT.pegLength] : [BASE.pegHoleDiameter, BASE.pegLength];
+      return pin(m, t, center, step.out, -length, CELL / 2, diameter / 2 - fit.peg);
+    });
+    const holes = steps.flatMap((other) => other.pegs
+      .filter((peg) => peg.host === step.part)
+      .map((peg) => pin(
+        m, t, peg.center, other.out, -JOINT.holeDepth, EPS, JOINT.holeDiameter / 2)));
+    const solid = pegs.length ? t(m.Manifold.union([body, ...pegs])) : body;
+    return holes.length ? t(m.Manifold.difference([solid, ...holes])) : solid;
+  }));
 }

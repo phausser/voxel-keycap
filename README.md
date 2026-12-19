@@ -6,7 +6,7 @@ Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft im Browser, ohne Insta
 
 **[Editor öffnen](https://phausser.github.io/voxel-keycap/)**
 
-> In Entwicklung: Figuren lassen sich bauen, speichern und als STL pro Farbteil exportieren. Zapfen und Spiel fehlen noch, die Teile lassen sich also noch nicht zusammenstecken. Nächste Schritte stehen in [PLAN.md](PLAN.md).
+> In Entwicklung: Figuren lassen sich bauen, speichern und als steckbare Teile exportieren. Die Passungen sind noch nicht durch Testdrucke bestätigt. Nächste Schritte stehen in [PLAN.md](PLAN.md).
 
 ## Kurzanleitung
 
@@ -14,7 +14,8 @@ Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft im Browser, ohne Insta
 2. Auf den Sockel oder einen Voxel klicken, um Voxel anzusetzen. Ziehen zeichnet weiter.
 3. Für Augen, Ohren und Beine „Links/rechts spiegeln“ einschalten.
 4. Mit „Speichern“ das Projekt als Datei sichern. Der Browser merkt sich den letzten Stand zusätzlich, das ersetzt aber keine Datei.
-5. Unter „Teile“ prüfen, ob Fehler gemeldet werden, dann „Alle Teile als ZIP“ exportieren.
+5. Unter „Teile“ prüfen, ob Fehler gemeldet werden, und mit „Auseinanderziehen“ die Zapfen ansehen.
+6. „Alle Teile als ZIP“ exportieren. Die Dateien sind in Montagereihenfolge nummeriert, `montage.txt` beschreibt den Zusammenbau.
 
 | Aktion | Bedienung |
 |---|---|
