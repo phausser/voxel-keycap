@@ -70,6 +70,9 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 - [x] Auflage, Zapfenlänge und Spiel an den Sockel anpassen
 - [x] Projektformat Version 2, Version 1 bleibt ladbar
 - [x] Auswahl in der Seitenleiste, Variante in `montage.txt`
+- [x] 5 bis 11 Voxel pro Reihe statt 2- und 4-mm-Pinsel, Projektformat Version 3
+- [x] Figur verschieben mit Umlauf an den Rändern
+- [x] Löschen mit Rechtsklick, ein Klick ändert einen Voxel
 - [ ] **Pat:** flachen und geraden Sockel drucken und auf dem Schalter probieren
 
 **Tests:** vier Varianten geschlossen und mit Mindestwandstärken; dieselbe Figur passt auf jede Variante; auf der geraden Oberseite liegen auch die äußeren Voxel auf, nach dem Wechsel auf konisch meldet der Editor sie gegebenenfalls als schwebend; Version 1 bleibt ladbar.
@@ -102,5 +105,5 @@ Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die g
 
 ## Später möglich
 
-- 3MF mit Farben, Mehrfarbdruck, zweifarbiger Sockel, weitere Cap-Größen, 8-mm-Pinsel
+- 3MF mit Farben, Mehrfarbdruck, zweifarbiger Sockel, weitere Cap-Größen
 - **Google Drive:** Projekte zusätzlich in Drive speichern und von dort öffnen. Ohne eigenen Server, mit der Berechtigung `drive.file` (nur Dateien, die der Editor angelegt hat oder die ausdrücklich freigegeben werden). Lokale Dateien bleiben der Standard. Voraussetzungen: OAuth-Client in der Google Cloud Console (Pat), Datenschutzerklärung klären, Spec anpassen (bisher keine Cloud).

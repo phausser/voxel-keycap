@@ -2,15 +2,16 @@ import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, test } from 'vitest';
 import { buildArchive, slug } from '../src/export';
 import { planAssembly } from '../src/assembly';
-import { baseDims, DEFAULT_SHAPE } from '../src/params';
-import { analyze as analyzeOn, layDown, meshPart } from '../src/parts';
+import { baseDims, DEFAULT_COUNT, DEFAULT_SHAPE } from '../src/params';
+import { analyze as analyzeOn, layDown, meshPart as meshOn, type Part } from '../src/parts';
 import { newProject } from '../src/project';
-import { CELL, type Vec3 } from '../src/voxels';
+import type { Vec3 } from '../src/voxels';
 import { inspect } from './inspect';
 
-const dims = baseDims(DEFAULT_SHAPE);
-const analyze = (entries: [Vec3, string][], base = dims) => analyzeOn(entries, base);
-const flat = (part: Parameters<typeof meshPart>[0]) => layDown(meshPart(part), [0, 0, -1]);
+const dims = baseDims(DEFAULT_SHAPE, DEFAULT_COUNT);
+const analyze = (entries: [Vec3, string][]) => analyzeOn(entries, dims);
+const meshPart = (part: Part) => meshOn(part, dims);
+const flat = (part: Part) => layDown(meshPart(part), [0, 0, -1]);
 
 const white = (...cells: Vec3[]) => cells.map((c): [Vec3, string] => [c, 'white']);
 const black = (...cells: Vec3[]) => cells.map((c): [Vec3, string] => [c, 'black']);
@@ -62,19 +63,9 @@ describe('Fehler', () => {
     expect(kinds(white(...path))).toEqual(['edge']);
   });
 
-  test('schwebend, auch neben der Sockeloberseite', () => {
+  test('schwebend; die unterste Schicht liegt überall auf', () => {
     expect(kinds(white([4, 4, 3]))).toEqual(['floating']);
-    expect(kinds(white([1, 4, 0]))).toEqual(['floating']);
-    expect(kinds(white([2, 2, 0], [7, 7, 0]))).toEqual([]);
-  });
-
-  test('gerader Sockel trägt 8 × 8 Voxel, der Rand zählt nicht als Auflage', () => {
-    const straight = baseDims({ form: 'straight', height: 'low' });
-    const issues = (...cells: Vec3[]) => analyze(white(...cells), straight).issues;
-    expect(issues([1, 1, 0])).toEqual([]);
-    expect(issues([8, 8, 0])).toEqual([]);
-    expect(issues([0, 4, 0])).toHaveLength(1);
-    expect(issues([9, 4, 0])).toHaveLength(1);
+    expect(kinds(white([0, 0, 0], [5, 5, 0]))).toEqual([]);
   });
 
   test('über ein anderes Teil verbunden schwebt nicht', () => {
@@ -96,7 +87,7 @@ describe('Netz', () => {
     const r = inspect(flat(part));
     expect(r.watertight).toBe(true);
     expect(r.shells).toBe(shells);
-    expect(r.volume).toBeCloseTo(cells.length * CELL ** 3, 3);
+    expect(r.volume).toBeCloseTo(cells.length * dims.cell ** 3, 3);
     expect(r.size).toEqual(part.size);
     expect(r.minZ).toBe(0);
   });
@@ -114,7 +105,7 @@ describe('Netz', () => {
       const { parts, issues } = analyze(white(...cells));
       for (const part of parts) {
         const r = inspect(meshPart(part));
-        expect(r.volume).toBeCloseTo(part.cells.length * CELL ** 3, 3);
+        expect(r.volume).toBeCloseTo(part.cells.length * dims.cell ** 3, 3);
         const bad = issues.some((i) => i.kind === 'edge' && i.part === part);
         expect(bad || r.watertight).toBe(true);
         seen[bad ? 'bad' : 'good']++;

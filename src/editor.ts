@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { TriMesh } from './geometry';
-import type { BaseDims } from './params';
+import { baseDims, DEFAULT_COUNT, DEFAULT_SHAPE, type BaseDims } from './params';
 import {
-  BASE_PLANE, blockCells, castRay, CELL, cellOnPlane, drawPlane, GRID, indexOf, mirrorCell, ORIGIN,
-  type Cell, type DrawPlane, type Mode, type Ray, type Vec3, type VoxelModel,
+  BASE_PLANE, castRay, cellOnPlane, drawPlane, edgeAt, indexOf, MAX_GRID, mirrorCell,
+  type Cell, type Mode, type Ray, type Vec3, type VoxelModel,
 } from './voxels';
 
-export type Tool = Mode | 'pick';
+/** Gelöscht wird beim Zeichnen mit der rechten Maustaste. */
+export type Tool = Exclude<Mode, 'erase'> | 'pick';
 
 export interface EditorSettings {
   tool: Tool;
-  size: number;
   color: string;
   mirror: boolean;
   /** Anzahl sichtbarer Schichten. */
@@ -41,11 +41,6 @@ interface Callbacks {
   onChange(): void;
 }
 
-interface Aim {
-  cell: Vec3;
-  plane: DrawPlane;
-}
-
 /** Würfelseite mit dunklerem Rand, damit einzelne Voxel erkennbar bleiben. */
 function faceTexture(): THREE.Texture {
   const canvas = document.createElement('canvas');
@@ -61,10 +56,13 @@ function faceTexture(): THREE.Texture {
   return texture;
 }
 
+/** Ab dieser Bewegung in Pixeln ist ein Rechtsklick ein Drehen der Ansicht. */
+const CLICK_TOLERANCE = 4;
+
 const BACKGROUND = '#6b6e73';
 
-/** Kanten eines Basisvoxels als Linienpaare, relativ zu seiner Mitte. */
-const CELL_EDGES = new THREE.EdgesGeometry(new THREE.BoxGeometry(CELL, CELL, CELL))
+/** Kanten eines Einheitswürfels als Linienpaare, relativ zu seiner Mitte. */
+const CUBE_EDGES = new THREE.EdgesGeometry(new THREE.BoxGeometry())
   .getAttribute('position');
 
 export class Editor {
@@ -79,13 +77,14 @@ export class Editor {
   );
   private baseEdges = new THREE.LineSegments(
     new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#8d939b' }));
-  /** Bereich, in dem Voxel voll aufliegen. Unsichtbar, nur zum Zielen. */
+  private dims = baseDims(DEFAULT_SHAPE, DEFAULT_COUNT);
+  /** Oberseite des Sockels. Unsichtbar, nur zum Zielen. */
   private baseTop = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
   private grid: THREE.GridHelper | null = null;
   private voxels = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(CELL, CELL, CELL),
+    new THREE.BoxGeometry(),
     new THREE.MeshStandardMaterial({ roughness: 0.8, map: faceTexture() }),
-    GRID[0] * GRID[1] * GRID[2],
+    MAX_GRID[0] * MAX_GRID[1] * MAX_GRID[2],
   );
   private previews = [0, 1].map(() => new THREE.Box3Helper(new THREE.Box3(), '#4da3ff'));
   private errorLines = new THREE.LineSegments(
@@ -95,7 +94,8 @@ export class Editor {
   private exploded: { source: ExplodedPart; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> }[] = [];
   private marks: Marks = { focus: null, errors: [] };
   private pointer: { x: number; y: number } | null = null;
-  private stroke: { plane: DrawPlane; cells: readonly Cell[]; mode: Mode } | null = null;
+  /** Gedrückte rechte Maustaste, solange sie noch als Klick zählt. */
+  private erasing: { x: number; y: number; cell: Vec3 } | null = null;
   private frame = 0;
 
   constructor(
@@ -140,7 +140,7 @@ export class Editor {
 
     canvas.addEventListener('pointermove', this.onMove);
     canvas.addEventListener('pointerup', this.onUp);
-    canvas.addEventListener('pointercancel', this.onUp);
+    canvas.addEventListener('pointercancel', () => { this.erasing = null; });
     canvas.addEventListener('pointerleave', () => {
       this.pointer = null;
       this.requestRender();
@@ -156,9 +156,10 @@ export class Editor {
     }).observe(viewport);
   }
 
-  get busy() { return this.stroke !== null; }
-
-  setBase(mesh: TriMesh, { topSize, height }: BaseDims) {
+  /** Setzt Sockel und Raster. Danach refresh aufrufen. */
+  setBase(mesh: TriMesh, dims: BaseDims) {
+    this.dims = dims;
+    const { topSize, height, count } = dims;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
     geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
@@ -171,14 +172,13 @@ export class Editor {
     this.base.position.z = this.baseEdges.position.z = -height;
     this.base.updateMatrixWorld();
 
-    const cells = 2 * Math.floor(topSize / 2 / CELL);
     this.baseTop.geometry.dispose();
-    this.baseTop.geometry = new THREE.PlaneGeometry(cells * CELL, cells * CELL);
+    this.baseTop.geometry = new THREE.PlaneGeometry(topSize, topSize);
     if (this.grid) {
       this.scene.remove(this.grid);
       this.grid.dispose();
     }
-    this.grid = new THREE.GridHelper(cells * CELL, cells, '#4da3ff', '#4da3ff');
+    this.grid = new THREE.GridHelper(topSize, count, '#4da3ff', '#4da3ff');
     this.grid.rotation.x = Math.PI / 2;
     this.grid.position.z = 0.02;
     this.scene.add(this.grid);
@@ -223,14 +223,15 @@ export class Editor {
 
   /** Überträgt Modell, Farben und Schichten in die Ansicht. */
   refresh() {
-    const matrix = new THREE.Matrix4();
+    const { cell: size } = this.dims;
+    const matrix = new THREE.Matrix4().makeScale(size, size, size);
     const color = new THREE.Color();
     const background = new THREE.Color(BACKGROUND);
     const focus = this.marks.focus && new Set(this.marks.focus.map(indexOf));
     let n = 0;
     for (const [cell, id] of this.model.entries()) {
       if (cell[2] >= this.settings.layers) continue;
-      matrix.setPosition(...(cell.map((v, a) => ORIGIN[a] + (v + 0.5) * CELL) as Vec3));
+      matrix.setPosition(...(cell.map((v, a) => edgeAt(this.dims, a, v + 0.5)) as Vec3));
       this.voxels.setMatrixAt(n, matrix);
       color.set(this.callbacks.colorHex(id));
       if (focus && !focus.has(indexOf(cell))) color.lerp(background, 0.8);
@@ -250,9 +251,9 @@ export class Editor {
     const lines: number[] = [];
     for (const cell of this.marks.errors) {
       if (cell[2] >= this.settings.layers) continue;
-      for (let i = 0; i < CELL_EDGES.count; i++) {
+      for (let i = 0; i < CUBE_EDGES.count; i++) {
         for (let a = 0; a < 3; a++) {
-          lines.push(ORIGIN[a] + (cell[a] + 0.5) * CELL + CELL_EDGES.getComponent(i, a));
+          lines.push(edgeAt(this.dims, a, cell[a] + 0.5 + CUBE_EDGES.getComponent(i, a)));
         }
       }
     }
@@ -285,7 +286,7 @@ export class Editor {
 
   /** Was liegt unter dem Zeiger? Nutzt den zuletzt mit rayAt gesetzten Strahl. */
   private hit(ray: Ray, cells: readonly Cell[]) {
-    const voxel = castRay(ray, cells, this.settings.layers);
+    const voxel = castRay(ray, cells, this.dims, this.settings.layers);
     const top = this.raycaster.intersectObject(this.baseTop)[0];
     const body = this.raycaster.intersectObject(this.base)[0];
     const baseDistance = Math.min(top?.distance ?? Infinity, body?.distance ?? Infinity);
@@ -294,106 +295,89 @@ export class Editor {
     return { kind: 'base' as const, onTop: !!top && top.distance <= baseDistance };
   }
 
-  private aim(x: number, y: number, mode: Mode, cells: readonly Cell[]): Aim | null {
+  /** Zelle, auf die das Werkzeug an dieser Stelle wirkt. */
+  private aim(x: number, y: number, mode: Mode): Vec3 | null {
     const ray = this.rayAt(x, y);
-    if (this.stroke && mode === 'draw') {
-      const cell = cellOnPlane(ray, this.stroke.plane);
-      return cell && { cell, plane: this.stroke.plane };
-    }
-    const hit = this.hit(ray, cells);
+    const hit = this.hit(ray, this.model.snapshot());
     if (!hit) return null;
     if (hit.kind === 'voxel') {
-      const plane = drawPlane(hit.voxel.cell, hit.voxel.normal);
-      const cell = mode === 'draw' ? cellOnPlane(ray, plane) : hit.voxel.cell;
-      return cell && { cell, plane };
+      const { cell, normal } = hit.voxel;
+      return mode === 'draw' ? cellOnPlane(ray, drawPlane(cell, normal), this.dims) : cell;
     }
-    if (mode !== 'draw' || !hit.onTop) return null;
-    const cell = cellOnPlane(ray, BASE_PLANE);
-    return cell && { cell, plane: BASE_PLANE };
+    return mode === 'draw' && hit.onTop ? cellOnPlane(ray, BASE_PLANE, this.dims) : null;
   }
 
-  /** Betroffene Blöcke; der zweite ist die Spiegelung. */
-  private blocks(cell: Vec3): Vec3[][] {
-    const block = blockCells(cell, this.settings.size, this.settings.layers);
-    return this.settings.mirror ? [block, block.map(mirrorCell)] : [block];
+  /** Betroffene Zellen: die angeklickte und, wenn gewünscht, ihre Spiegelung. */
+  private targets(cell: Vec3): Vec3[] {
+    if (cell[2] >= this.settings.layers) return [];
+    return this.settings.mirror ? [cell, mirrorCell(cell, this.dims.count)] : [cell];
   }
 
-  private applyAt(x: number, y: number) {
-    const stroke = this.stroke!;
-    const aim = this.aim(x, y, stroke.mode, stroke.cells);
-    if (aim) this.model.apply(stroke.mode, this.blocks(aim.cell).flat(), this.settings.color);
+  /** Ein Klick ändert genau einen Voxel und ist ein Undo-Schritt. */
+  private applyTo(cell: Vec3, mode: Mode) {
+    this.model.begin();
+    this.model.apply(mode, this.targets(cell), this.settings.color);
+    this.model.commit();
+    this.callbacks.onChange();
+    this.requestRender();
   }
 
   private onDown = (event: PointerEvent) => {
-    if (event.button !== 0 || this.stroke) return;
-    if (this.exploded.length) {
-      this.controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+    this.erasing = null;
+    const { clientX: x, clientY: y } = event;
+    const { tool } = this.settings;
+    // Auf dem Mac gilt Ctrl+Klick als Rechtsklick.
+    if (event.button === 2 || (event.button === 0 && event.ctrlKey)) {
+      this.controls.mouseButtons.LEFT = null;
+      if (tool !== 'draw' || this.exploded.length) return;
+      const cell = this.aim(x, y, 'erase');
+      if (cell) this.erasing = { x, y, cell };
+      this.requestRender();
       return;
     }
-    const { clientX: x, clientY: y } = event;
-    const cells = this.model.snapshot();
-    const hit = this.hit(this.rayAt(x, y), cells);
+    if (event.button !== 0) return;
+    const hit = this.exploded.length ? null : this.hit(this.rayAt(x, y), this.model.snapshot());
     this.controls.mouseButtons.LEFT = hit ? null : THREE.MOUSE.ROTATE;
     if (!hit) return;
-
-    const { tool } = this.settings;
     if (tool === 'pick') {
       this.callbacks.onPick(hit.kind === 'voxel'
         ? this.model.get(hit.voxel.cell)! : this.callbacks.baseColor());
       return;
     }
-    const aim = this.aim(x, y, tool, cells);
-    if (!aim) return;
-    this.renderer.domElement.setPointerCapture(event.pointerId);
-    this.pointer = { x, y };
-    this.model.begin();
-    this.stroke = { plane: aim.plane, cells, mode: tool };
-    this.applyAt(x, y);
-    this.refresh();
+    const cell = this.aim(x, y, tool);
+    if (cell) this.applyTo(cell, tool);
   };
 
   private onMove = (event: PointerEvent) => {
-    const from = this.pointer;
     const { clientX: x, clientY: y } = event;
     this.pointer = { x, y };
-    if (this.stroke && from) {
-      // Zwischenpunkte, damit schnelle Bewegungen keine Lücken lassen.
-      const steps = Math.max(1, Math.ceil(Math.hypot(x - from.x, y - from.y) / 4));
-      for (let i = 1; i <= steps; i++) {
-        this.applyAt(from.x + ((x - from.x) * i) / steps, from.y + ((y - from.y) * i) / steps);
-      }
-      this.refresh();
+    if (this.erasing && Math.hypot(x - this.erasing.x, y - this.erasing.y) > CLICK_TOLERANCE) {
+      this.erasing = null;
     }
     this.requestRender();
   };
 
   private onUp = () => {
-    if (!this.stroke) return;
-    this.stroke = null;
-    this.model.commit();
-    this.callbacks.onChange();
-    this.requestRender();
+    const target = this.erasing;
+    this.erasing = null;
+    if (target) this.applyTo(target.cell, 'erase');
   };
 
   private updatePreview() {
     for (const p of this.previews) p.visible = false;
     const { tool } = this.settings;
     if (!this.pointer || tool === 'pick' || this.exploded.length) return;
-    const cells = this.stroke?.cells ?? this.model.snapshot();
-    const aim = this.aim(this.pointer.x, this.pointer.y, tool, cells);
-    if (!aim) return;
-    this.blocks(aim.cell).forEach((block, i) => {
-      if (!block.length) return;
+    const { erasing } = this;
+    const cell = erasing ? erasing.cell : this.aim(this.pointer.x, this.pointer.y, tool);
+    if (!cell) return;
+    this.targets(cell).forEach((target, i) => {
       const preview = this.previews[i];
-      const corner = (c: Vec3, add: number) =>
-        new THREE.Vector3(...(c.map((v, a) => ORIGIN[a] + (v + add) * CELL) as Vec3));
-      preview.box.makeEmpty();
-      for (const c of block) {
-        preview.box.expandByPoint(corner(c, 0)).expandByPoint(corner(c, 1));
-      }
+      const corner = (step: number) =>
+        new THREE.Vector3(...(target.map((v, a) => edgeAt(this.dims, a, v + step)) as Vec3));
+      preview.box.set(corner(0), corner(1));
       preview.box.expandByScalar(0.04);
       (preview.material as THREE.LineBasicMaterial).color.set(
-        tool === 'erase' ? '#ff5a4d' : '#4da3ff');
+        erasing ? '#ff5a4d' : '#4da3ff');
       preview.visible = true;
     });
   }

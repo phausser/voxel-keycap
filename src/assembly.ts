@@ -1,6 +1,6 @@
-import { BASE, type BaseDims } from './params';
+import { BASE, DEFAULT_FIT, JOINT, type BaseDims } from './params';
 import { add, NEIGHBORS, restsOnBase, type Part } from './parts';
-import { CELL, indexOf, inGrid, ORIGIN, type Vec3 } from './voxels';
+import { edgeAt, indexOf, inGrid, type Vec3 } from './voxels';
 
 export interface Peg {
   /** Mitte des Zapfens auf der Auflagefläche in mm. */
@@ -65,34 +65,42 @@ export function planAssembly(parts: readonly Part[], base: BaseDims): Assembly {
     }
     touching.set(part, set);
   }
-  const onBase = new Set(parts.filter((p) => p.cells.some((c) => restsOnBase(c, base))));
+  const onBase = new Set(parts.filter((p) => p.cells.some(restsOnBase)));
 
   /** Zellen, in denen schon ein Loch sitzt. */
   const reserved = new Set<number>();
 
-  const isFree = (part: Part, out: Readonly<Vec3>) => part.cells.every((cell) => {
-    for (let c = add(cell, out); inGrid(c); c = add(c, out)) {
-      const other = at(c);
-      if (other && other !== part) return false;
+  /** Ein Teil, das den Weg nach außen versperrt. */
+  const blocker = (part: Part, out: Readonly<Vec3>): Part | null => {
+    for (const cell of part.cells) {
+      for (let c = add(cell, out); inGrid(c); c = add(c, out)) {
+        const other = at(c);
+        if (other && other !== part) return other;
+      }
     }
-    return true;
-  });
+    return null;
+  };
 
   const basePegs = (part: Part, out: Readonly<Vec3>): Peg[] => {
     if (out[2] !== 1) return [];
     const r = BASE.pegHoleDiameter / 2;
-    const toCell = (v: number, a: number) => Math.floor((v - ORIGIN[a]) / CELL);
+    /** Zellen, die den Abschnitt schneiden; bloßes Berühren am Rand zählt nicht. */
+    const span = (from: number, to: number) => {
+      const [first, last] = [from + 1e-6, to - 1e-6]
+        .map((v) => Math.floor((v + base.topSize / 2) / base.cell));
+      return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    };
     return [-1, 1].map((side) => side * BASE.pegOffset).filter((x) => {
-      for (let cx = toCell(x - r, 0); cx <= toCell(x + r, 0); cx++) {
-        for (let cy = toCell(-r, 1); cy <= toCell(r, 1); cy++) {
-          if (at([cx, cy, 0]) !== part) return false;
-        }
-      }
-      return true;
+      return span(x - r, x + r).every((cx) => span(-r, r).every((cy) => at([cx, cy, 0]) === part));
     }).map((x) => ({ center: [x, 0, 0], host: null }));
   };
 
-  /** Mögliche Zapfen: 4 × 4 mm Auflage, darunter 4 mm Material im selben Gegenstück. */
+  /** So viele Zellen braucht ein Loch mit seiner Wand in der Breite und mit Boden in der Tiefe. */
+  const cellsFor = (mm: number) => Math.ceil(mm / base.cell - 1e-9);
+  const across = cellsFor(JOINT.holeDiameter + 2 * (JOINT.wall + DEFAULT_FIT.peg));
+  const deep = cellsFor(JOINT.holeDepth + JOINT.wall);
+
+  /** Mögliche Zapfen: genug Auflage und darunter genug Material im selben Gegenstück. */
   const candidates = (part: Part, out: Readonly<Vec3>): Candidate[] => {
     const axis = axisOf(out);
     const [u, v] = [1, 2].map((i) => [0, 1, 2].map((a) => Number(a === (axis + i) % 3)) as Vec3);
@@ -101,13 +109,16 @@ export function planAssembly(parts: readonly Part[], base: BaseDims): Assembly {
     for (const cell of part.cells) {
       const host = at(add(cell, down));
       if (!host || host === part) continue;
-      const square = [cell, add(cell, u), add(cell, v), add(add(cell, u), v)];
-      const first = square.map((c) => add(c, down));
-      const block = [...first, ...first.map((c) => add(c, down))];
+      const move = (c: Readonly<Vec3>, by: Readonly<Vec3>, n: number) =>
+        c.map((x, a) => x + by[a] * n) as Vec3;
+      const square = Array.from({ length: across * across }, (_, i) =>
+        move(move(cell, u, i % across), v, Math.floor(i / across)));
+      const block = Array.from({ length: deep }, (_, i) =>
+        square.map((c) => move(c, down, i + 1))).flat();
       if (!square.every((c) => at(c) === part)) continue;
       if (!block.every((c) => at(c) === host && !reserved.has(indexOf(c)))) continue;
       const center = cell.map((x, a) =>
-        ORIGIN[a] + CELL * (a === axis ? x + Number(out[a] < 0) : x + 1)) as Vec3;
+        edgeAt(base, a, a === axis ? x + Number(out[a] < 0) : x + across / 2)) as Vec3;
       result.push({ peg: { center, host }, needs: block.map(indexOf) });
     }
     return result;
@@ -146,7 +157,7 @@ export function planAssembly(parts: readonly Part[], base: BaseDims): Assembly {
   /** Ist das Teil quer zur Steckrichtung von allen vier Seiten gehalten? */
   const inPocket = (part: Part, out: Readonly<Vec3>) =>
     NEIGHBORS.filter((n) => dot(n, out) === 0).every((side) => part.cells.some((cell) => {
-      if (side[2] === -1 && restsOnBase(cell, base)) return true;
+      if (side[2] === -1 && restsOnBase(cell)) return true;
       const other = at(add(cell, side));
       return other !== undefined && other !== part;
     }));
@@ -178,36 +189,53 @@ export function planAssembly(parts: readonly Part[], base: BaseDims): Assembly {
     return { attached: depth, cut };
   };
 
-  const free = new Map(parts.map((p) => [p, new Set<Readonly<Vec3>>()]));
-  const joints = new Map<Part, Map<Readonly<Vec3>, Step['joint']>>();
+  /** Beste Richtung eines Teils, ohne Rücksicht auf den Halt der übrigen. */
+  interface Option { out: Readonly<Vec3>; joint: Step['joint']; score: number }
+  const options = new Map<Part, Option | null>();
   const forget = (part: Part) => {
-    joints.delete(part);
-    for (const other of touching.get(part)!) joints.delete(other);
+    options.delete(part);
+    for (const other of touching.get(part)!) options.delete(other);
+  };
+  /** Versperrte Richtungen. Neu geprüft wird erst, wenn das versperrende Teil weg ist. */
+  const blocked = new Map<Part, (Part | null | undefined)[]>(parts.map((p) => [p, []]));
+  /** Wer wartet darauf, dass ein Teil verschwindet? */
+  const waiting = new Map<Part, Part[]>(parts.map((p) => [p, []]));
+
+  const optionOf = (part: Part): Option | null => {
+    const known = options.get(part);
+    if (known !== undefined) return known;
+    let best: Option | null = null;
+    const walls = blocked.get(part)!;
+    EXITS.forEach((out, i) => {
+      const wall = walls[i];
+      if (wall === undefined || (wall && !remaining.has(wall))) {
+        walls[i] = blocker(part, out);
+        if (walls[i]) waiting.get(walls[i]!)!.push(part);
+      }
+      if (walls[i]) return;
+      const joint = jointOf(part, out);
+      const score = { peg: 4, pocket: 2, glue: 0 }[joint] + Number(out === UP);
+      if (!best || score > best.score) best = { out, joint, score };
+    });
+    options.set(part, best);
+    return best;
   };
 
+  const order = [...parts].reverse();
   const removed: Step[] = [];
   while (remaining.size) {
     const { attached, cut } = support();
-    let best: { part: Part; out: Readonly<Vec3>; joint: Step['joint'] } | null = null;
+    let best: (Option & { part: Part }) | null = null;
     let bestScore = -1;
     // Bei Gleichstand zuerst die äußeren Teile.
-    for (const part of [...remaining].reverse()) {
-      for (const out of EXITS) {
-        const known = free.get(part)!;
-        if (!known.has(out)) {
-          if (!isFree(part, out)) continue;
-          known.add(out);
-        }
-        const cache = joints.get(part) ?? new Map<Readonly<Vec3>, Step['joint']>();
-        joints.set(part, cache);
-        const joint = cache.get(out) ?? jointOf(part, out);
-        cache.set(out, joint);
-        const score = (cut.has(part) ? 0 : 8) + { peg: 4, pocket: 2, glue: 0 }[joint]
-          + Number(out === UP);
-        if (score > bestScore) {
-          best = { part, out, joint };
-          bestScore = score;
-        }
+    for (const part of order) {
+      if (!remaining.has(part)) continue;
+      const option = optionOf(part);
+      if (!option) continue;
+      const score = option.score + (cut.has(part) ? 0 : 8);
+      if (score > bestScore) {
+        best = { ...option, part };
+        bestScore = score;
       }
     }
     if (!best) break;
@@ -219,6 +247,7 @@ export function planAssembly(parts: readonly Part[], base: BaseDims): Assembly {
     remaining.delete(part);
     for (const cell of part.cells) owner.delete(indexOf(cell));
     forget(part);
+    for (const other of waiting.get(part)!) options.delete(other);
     for (const { host } of pegs) if (host) forget(host);
   }
 

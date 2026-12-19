@@ -10,8 +10,8 @@ Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft im Browser, ohne Insta
 
 ## Kurzanleitung
 
-1. Farbe und Voxelgröße (2 oder 4 mm) wählen.
-2. Auf den Sockel oder einen Voxel klicken, um Voxel anzusetzen. Ziehen zeichnet weiter.
+1. Sockel, Voxel pro Reihe (5 bis 11) und Farbe wählen.
+2. Auf den Sockel oder einen Voxel klicken, um einen Voxel anzusetzen. Ein kurzer Rechtsklick löscht ihn wieder.
 3. Für Augen, Ohren und Beine „Links/rechts spiegeln“ einschalten.
 4. Mit „Speichern“ das Projekt als Datei sichern. Der Browser merkt sich den letzten Stand zusätzlich, das ersetzt aber keine Datei.
 5. Unter „Teile“ prüfen, ob Fehler gemeldet werden, und mit „Auseinanderziehen“ die Zapfen ansehen.
@@ -19,11 +19,11 @@ Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft im Browser, ohne Insta
 
 | Aktion | Bedienung |
 |---|---|
-| Zeichnen / Löschen / Einfärben / Pipette | `B` / `E` / `C` / `I` |
-| Voxelgröße 2 mm / 4 mm | `1` / `2` |
+| Zeichnen / Einfärben / Pipette | `B` / `C` / `I` |
+| Löschen | Beim Zeichnen kurzer Rechtsklick, auf dem Mac auch `Ctrl`+Klick |
 | Rückgängig / Wiederholen | `Cmd/Ctrl+Z` / `Shift+Cmd/Ctrl+Z` |
 | Speichern / Laden | `Cmd/Ctrl+S` / `Cmd/Ctrl+O` |
-| Ansicht drehen | Rechte Maustaste oder im leeren Bereich ziehen |
+| Ansicht drehen | Mit der rechten Maustaste oder im leeren Bereich ziehen |
 | Zoomen | Mausrad |
 
 ## Drucken

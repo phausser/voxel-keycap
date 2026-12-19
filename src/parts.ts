@@ -1,6 +1,5 @@
 import type { TriMesh } from './geometry';
-import type { BaseDims } from './params';
-import { CELL, cellAt, GRID, indexOf, inGrid, ORIGIN, type Vec3 } from './voxels';
+import { cellAt, edgeAt, indexOf, inGrid, type Grid, type Vec3 } from './voxels';
 
 /** Zusammenhängende Voxel einer Farbe. Wird als ein Stück gedruckt. */
 export interface Part {
@@ -29,13 +28,10 @@ export const NEIGHBORS: readonly Vec3[] = [
 export const add = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const neighbors = (cell: Readonly<Vec3>) => NEIGHBORS.map((n) => add(cell, n)).filter(inGrid);
 
-/** Liegt die Zelle vollständig auf der Sockeloberseite auf? */
-export function restsOnBase([x, y, z]: Readonly<Vec3>, base: BaseDims): boolean {
-  const margin = (GRID[0] - base.topSize / CELL) / 2;
-  return z === 0 && [x, y].every((v) => v >= margin && v + 1 <= GRID[0] - margin);
-}
+/** Das Raster ist so breit wie die Sockeloberseite, die unterste Schicht liegt also immer auf. */
+export const restsOnBase = (cell: Readonly<Vec3>) => cell[2] === 0;
 
-function bounds(cells: readonly Vec3[]) {
+function sizeOf(cells: readonly Vec3[], cell: number): Vec3 {
   const min: Vec3 = [...cells[0]];
   const max: Vec3 = [...cells[0]];
   for (const c of cells) {
@@ -44,7 +40,7 @@ function bounds(cells: readonly Vec3[]) {
       max[a] = Math.max(max[a], c[a]);
     }
   }
-  return { min, size: max.map((v, a) => (v - min[a] + 1) * CELL) as Vec3 };
+  return max.map((v, a) => (v - min[a] + 1) * cell) as Vec3;
 }
 
 /** Sind die in mask gesetzten Zellen eines 2×2×2-Blocks über Flächen verbunden? */
@@ -88,7 +84,7 @@ function edgeContacts(cells: readonly Vec3[]): Vec3[] {
 }
 
 export function analyze(
-  entries: Iterable<readonly [Vec3, string]>, base: BaseDims,
+  entries: Iterable<readonly [Vec3, string]>, grid: Grid,
 ): Analysis {
   const colors = new Map<number, string>();
   for (const [cell, color] of entries) colors.set(indexOf(cell), color);
@@ -108,12 +104,12 @@ export function analyze(
         part.cells.push(next);
       }
     }
-    part.size = bounds(part.cells).size;
+    part.size = sizeOf(part.cells, grid.cell);
     found.push(part);
   }
 
   // Vom Sockel aus über Kontaktflächen von Teil zu Teil.
-  const attached = new Set(found.filter((p) => p.cells.some((c) => restsOnBase(c, base))));
+  const attached = new Set(found.filter((p) => p.cells.some(restsOnBase)));
   for (const part of attached) {
     for (const cell of part.cells) {
       for (const next of neighbors(cell)) {
@@ -138,7 +134,7 @@ export function analyze(
  * Geschlossenes Netz der Voxel eines Teils in mm, an seinem Platz in der Figur.
  * Benachbarte Flächen teilen sich ihre Eckpunkte.
  */
-export function meshPart(part: Part): TriMesh {
+export function meshPart(part: Part, grid: Grid): TriMesh {
   const own = new Set(part.cells.map(indexOf));
   const positions: number[] = [];
   const indices: number[] = [];
@@ -149,7 +145,7 @@ export function meshPart(part: Part): TriMesh {
     if (i === undefined) {
       i = known.size;
       known.set(key, i);
-      positions.push(...p.map((v, a) => ORIGIN[a] + v * CELL));
+      positions.push(...p.map((v, a) => edgeAt(grid, a, v)));
     }
     return i;
   };

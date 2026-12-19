@@ -6,16 +6,21 @@ import { Editor, type EditorSettings, type Tool } from './editor';
 import { buildArchive } from './export';
 import { buildBase, buildParts, buildPegTest, buildStemTest, type TriMesh } from './geometry';
 import { analyze, type Analysis, type Issue, type Part } from './parts';
-import { baseDims, FIT_MAX, VOXEL_SIZES, type BaseForm, type BaseHeight, type Fit } from './params';
+import {
+  baseDims, DEFAULT_COUNT, DEFAULT_SHAPE, FIT_MAX, type BaseForm, type BaseHeight, type BaseShape,
+  type Fit,
+} from './params';
 import {
   newProject, parseProject, ProjectError, projectFileName, safeFileName, serializeProject,
   type Project,
 } from './project';
 import { toStl } from './stl';
-import { CELL, GRID, VoxelModel, type Vec3 } from './voxels';
+import { refit, VoxelModel, type Vec3 } from './voxels';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Höchstens zwei Nachkommastellen, z. B. 2,57. */
+const short = (v: number) => String(Number(v.toFixed(2))).replace('.', ',');
 const mm = (v: number) => `${v.toFixed(2).replace('.', ',')} mm`;
 
 function download(name: string, content: BlobPart, type: string) {
@@ -36,7 +41,7 @@ const ISSUE_TEXT: Record<Issue['kind'], string> = {
 /** Weg pro Schritt in der Explosionsansicht bei 100 %, in mm. */
 const EXPLODE_STEP = 8;
 
-const TOOLS: Record<string, Tool> = { b: 'draw', e: 'erase', c: 'paint', i: 'pick' };
+const TOOLS: Record<string, Tool> = { b: 'draw', c: 'paint', i: 'pick' };
 
 async function start() {
   const wasm = await Module({ locateFile: () => wasmUrl });
@@ -48,7 +53,8 @@ async function start() {
   let dirty = false;
   const model = new VoxelModel();
   const settings: EditorSettings = {
-    tool: 'draw', size: VOXEL_SIZES[0], color: project.palette[0].id, mirror: false, layers: GRID[2],
+    tool: 'draw', color: project.palette[0].id, mirror: false,
+    layers: baseDims(DEFAULT_SHAPE, DEFAULT_COUNT).layers,
   };
 
   const undo = $<HTMLButtonElement>('undo');
@@ -56,7 +62,7 @@ async function start() {
   const baseSelect = $<HTMLSelectElement>('base-color');
   const formSelect = $<HTMLSelectElement>('base-form');
   const heightSelect = $<HTMLSelectElement>('base-height');
-  const dims = () => baseDims(project.baseShape);
+  const dims = () => baseDims(project.baseShape, project.count);
 
   const nameInput = $<HTMLInputElement>('name');
   const fullProject = (): Project => ({ ...project, voxels: [...model.entries()] });
@@ -116,7 +122,7 @@ async function start() {
       const name = document.createElement('span');
       name.textContent = partName(part);
       const size = document.createElement('small');
-      size.textContent = `${part.size.join(' × ')} mm`;
+      size.textContent = `${part.size.map(short).join(' × ')} mm`;
       button.append(swatch, name, size);
 
       for (const issue of analysis.issues.filter((i) => i.part === part)) {
@@ -169,7 +175,7 @@ async function start() {
     showExploded();
   };
   explode.addEventListener('input', () => {
-    if (!editor.busy) showExploded();
+    showExploded();
   });
 
   /** Nach jeder Änderung an den Voxeln aufrufen. */
@@ -193,9 +199,8 @@ async function start() {
   const updateStatus = () => {
     undo.disabled = !model.canUndo;
     redo.disabled = !model.canRedo;
-    $('warning').hidden = !model.exceedsPitch();
     const count = [...model.entries()].length;
-    $('count').textContent = `${count} Voxel à ${CELL} mm`;
+    $('count').textContent = `${count} Voxel à ${short(dims().cell)} mm`;
     document.querySelectorAll<HTMLButtonElement>('[data-delete-color]').forEach((button) => {
       const id = button.dataset.deleteColor!;
       const used = project.palette.length === 1 || id === project.baseColor || model.usesColor(id);
@@ -227,13 +232,6 @@ async function start() {
       b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
     editor.requestRender();
   };
-  const setSize = (size: number) => {
-    settings.size = size;
-    document.querySelectorAll<HTMLButtonElement>('[data-size]').forEach((b) =>
-      b.setAttribute('aria-pressed', String(Number(b.dataset.size) === size)));
-    editor.requestRender();
-  };
-
   const renderBaseOptions = () => {
     baseSelect.replaceChildren(...project.palette.map((c) => new Option(c.name, c.id)));
     baseSelect.value = project.baseColor;
@@ -295,19 +293,29 @@ async function start() {
     updateStatus();
   };
 
-  const step = (action: 'undo' | 'redo') => {
-    if (editor.busy) return;
-    if (!(action === 'undo' ? model.canUndo : model.canRedo)) return;
-    model[action]();
+  const voxelsChanged = () => {
     updateParts();
     updateStatus();
     changed();
   };
 
+  const step = (action: 'undo' | 'redo') => {
+    if (!(action === 'undo' ? model.canUndo : model.canRedo)) return;
+    model[action]();
+    voxelsChanged();
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-shift]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (model.entries().next().done) return;
+      model.shift(b.dataset.shift!.split(',').map(Number) as Vec3);
+      voxelsChanged();
+    }));
+
   document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
     b.addEventListener('click', () => setTool(b.dataset.tool as Tool)));
-  document.querySelectorAll<HTMLButtonElement>('[data-size]').forEach((b) =>
-    b.addEventListener('click', () => setSize(Number(b.dataset.size))));
+  document.querySelectorAll<HTMLButtonElement>('[data-count]').forEach((b) =>
+    b.addEventListener('click', () => changeBase(project.baseShape, Number(b.dataset.count))));
   undo.addEventListener('click', () => step('undo'));
   redo.addEventListener('click', () => step('redo'));
 
@@ -332,9 +340,8 @@ async function start() {
   const layers = $<HTMLInputElement>('layers');
   const showLayers = () => {
     $('layers-value').textContent =
-      settings.layers === GRID[2] ? 'alle' : `bis ${settings.layers * CELL} mm`;
+      settings.layers === dims().layers ? 'alle' : `bis ${short(settings.layers * dims().cell)} mm`;
   };
-  layers.max = String(GRID[2]);
   layers.addEventListener('input', () => {
     settings.layers = layers.valueAsNumber;
     showLayers();
@@ -358,21 +365,47 @@ async function start() {
       step(event.shiftKey ? 'redo' : 'undo');
       return;
     }
-    if (event.altKey || editor.busy) return;
+    if (event.altKey) return;
     if (TOOLS[key]) setTool(TOOLS[key]);
-    const size = VOXEL_SIZES[Number(key) - 1];
-    if (size) setSize(size);
   });
 
   const updateBase = () => editor.setBase(buildBase(wasm, project.fit, dims()), dims());
-  const changeShape = () => {
-    project.baseShape = {
-      form: formSelect.value as BaseForm, height: heightSelect.value as BaseHeight,
-    };
+  /** Zeigt Sockel und Raster des Projekts an. */
+  const showBase = () => {
+    formSelect.value = project.baseShape.form;
+    heightSelect.value = project.baseShape.height;
+    document.querySelectorAll<HTMLButtonElement>('[data-count]').forEach((b) =>
+      b.setAttribute('aria-pressed', String(Number(b.dataset.count) === project.count)));
+    $('cell-size').textContent = `Ein Voxel ist ${short(dims().cell)} mm groß.`;
+    $('base-message').hidden = true;
+    settings.layers = dims().layers;
+    layers.max = String(settings.layers);
+    layers.value = layers.max;
+    showLayers();
     updateBase();
+  };
+  const changeBase = (shape: BaseShape, count: number) => {
+    const [before, after] = [dims(), baseDims(shape, count)];
+    if (before.count !== after.count || before.layers !== after.layers) {
+      const voxels = [...model.entries()];
+      const moved = voxels.length ? refit(voxels, before, after) : [];
+      if (!moved) {
+        showBase();
+        $('base-message').textContent = `Die Figur passt nicht: Dort haben nur ${after.count} × ${after.count} Voxel Platz, ${after.layers} übereinander.`;
+        $('base-message').hidden = false;
+        return;
+      }
+      model.load(moved, after);
+    }
+    project.baseShape = shape;
+    project.count = count;
+    showBase();
     updateParts();
+    updateStatus();
     changed();
   };
+  const changeShape = () => changeBase(
+    { form: formSelect.value as BaseForm, height: heightSelect.value as BaseHeight }, project.count);
   formSelect.addEventListener('change', changeShape);
   heightSelect.addEventListener('change', changeShape);
   const bindFit = (key: keyof Fit, onChange: () => void) => {
@@ -404,7 +437,6 @@ async function start() {
     }));
 
   $('export-all').addEventListener('click', () => {
-    if (editor.busy) return;
     const base = {
       mesh: buildBase(wasm, project.fit, dims()),
       color: project.baseColor,
@@ -419,17 +451,12 @@ async function start() {
 
   const applyProject = ({ voxels, ...rest }: Project, isDirty: boolean) => {
     project = rest;
-    model.load(voxels);
+    model.load(voxels, dims());
     dirty = isDirty;
     nameInput.value = project.name;
-    formSelect.value = project.baseShape.form;
-    heightSelect.value = project.baseShape.height;
     settings.color = project.palette[0].id;
-    settings.layers = GRID[2];
-    layers.value = String(GRID[2]);
-    showLayers();
     showFit.forEach((show) => show());
-    updateBase();
+    showBase();
     renderPalette();
     showDirty();
     showMessage('');
@@ -449,7 +476,6 @@ async function start() {
   });
 
   const save = () => {
-    if (editor.busy) return;
     download(projectFileName(project.name), serializeProject(fullProject()), 'application/json');
     dirty = false;
     showDirty();
@@ -459,7 +485,7 @@ async function start() {
 
   const fileInput = $<HTMLInputElement>('file');
   const open = async () => {
-    if (editor.busy || !(await mayDiscard())) return;
+    if (!(await mayDiscard())) return;
     // Leeren, damit sich dieselbe Datei erneut laden lässt.
     fileInput.value = '';
     fileInput.click();
@@ -480,7 +506,7 @@ async function start() {
   $('save').addEventListener('click', save);
   $('open').addEventListener('click', () => void open());
   $('new').addEventListener('click', async () => {
-    if (editor.busy || !(await mayDiscard())) return;
+    if (!(await mayDiscard())) return;
     applyProject(newProject(), false);
     backup();
   });
@@ -491,7 +517,6 @@ async function start() {
   nameInput.addEventListener('change', () => { nameInput.value = project.name; });
 
   setTool('draw');
-  setSize(VOXEL_SIZES[0]);
   const stored = loadBackup();
   applyProject(stored?.project ?? newProject(), stored?.dirty ?? false);
 }

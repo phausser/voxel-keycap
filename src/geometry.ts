@@ -1,10 +1,10 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { axisOf, type Step } from './assembly';
 import {
-  BASE, JOINT, STEM_TEST_VALUES, TOP_SIZES, VOXEL_SIZES, type BaseDims, type Fit,
+  BASE, JOINT, STEM_TEST_VALUES, TOP_SIZES, type BaseDims, type Fit,
 } from './params';
 import { meshPart } from './parts';
-import { CELL, ORIGIN, type Vec3 } from './voxels';
+import { edgeAt, type Vec3 } from './voxels';
 
 export interface TriMesh {
   positions: Float32Array;
@@ -115,7 +115,7 @@ export function buildStemTest(m: ManifoldToplevel): TriMesh {
 /** Platte mit zwei Zapfen für die Stecklöcher. Liegt druckfertig mit den Zapfen nach oben. */
 export function buildPegTest(m: ManifoldToplevel, fit: Fit, base: BaseDims): TriMesh {
   return toMesh((t) => {
-    const thickness = VOXEL_SIZES[0];
+    const thickness = 2;
     const r = BASE.pegHoleDiameter / 2 - fit.peg;
     const plate = t(t(m.Manifold.cube([TOP_SIZES.tapered, TOP_SIZES.tapered, thickness], true))
       .translate(0, 0, thickness / 2));
@@ -169,8 +169,8 @@ function sideClearance(
   const box = (min: Vec3, max: Vec3) =>
     t(t(m.Manifold.cube(max.map((x, a) => x - min[a]) as Vec3)).translate(min));
   const cuts = [...columns.values()].map((cell) => {
-    const min = cell.map((x, a) => ORIGIN[a] + x * CELL - (a === axis ? 0 : gap)) as Vec3;
-    const max = cell.map((x, a) => ORIGIN[a] + (x + 1) * CELL + (a === axis ? 0 : gap)) as Vec3;
+    const min = cell.map((x, a) => edgeAt(base, a, x) - (a === axis ? 0 : gap)) as Vec3;
+    const max = cell.map((x, a) => edgeAt(base, a, x + 1) + (a === axis ? 0 : gap)) as Vec3;
     if (sign > 0) min[axis] = -FAR;
     else max[axis] = FAR;
     return box(min, max);
@@ -192,7 +192,7 @@ export function buildParts(
   m: ManifoldToplevel, steps: readonly Step[], fit: Fit, base: BaseDims,
 ): TriMesh[] {
   return steps.map((step, i) => toMesh((t) => {
-    const raw = meshPart(step.part);
+    const raw = meshPart(step.part, base);
     const voxels = t(new m.Manifold(new m.Mesh({
       numProp: 3, vertProperties: raw.positions, triVerts: raw.indices,
     })));
@@ -201,7 +201,7 @@ export function buildParts(
     const pegs = step.pegs.map(({ center, host }) => {
       const [diameter, length] = host
         ? [JOINT.holeDiameter, JOINT.pegLength] : [BASE.pegHoleDiameter, base.pegLength];
-      return pin(m, t, center, step.out, -length, CELL / 2, diameter / 2 - fit.peg);
+      return pin(m, t, center, step.out, -length, base.cell / 2, diameter / 2 - fit.peg);
     });
     const holes = steps.flatMap((other) => other.pegs
       .filter((peg) => peg.host === step.part)

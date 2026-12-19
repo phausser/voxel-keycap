@@ -2,13 +2,13 @@ import Module from 'manifold-3d';
 import { describe, expect, test } from 'vitest';
 import { buildBase, buildPegTest, buildStemTest } from '../src/geometry';
 import {
-  BASE, baseDims, DEFAULT_FIT, DEFAULT_SHAPE, FIT_MAX, type BaseShape,
+  BASE, baseDims, DEFAULT_COUNT, DEFAULT_FIT, DEFAULT_SHAPE, FIT_MAX, type BaseShape,
 } from '../src/params';
 import { inspect } from './inspect';
 
 const wasm = await Module();
 wasm.setup();
-const dims = baseDims(DEFAULT_SHAPE);
+const dims = baseDims(DEFAULT_SHAPE, DEFAULT_COUNT);
 const SHAPES: BaseShape[] = [
   { form: 'tapered', height: 'normal' }, { form: 'tapered', height: 'low' },
   { form: 'straight', height: 'normal' }, { form: 'straight', height: 'low' },
@@ -35,7 +35,7 @@ test('mehr Spiel am Kreuz entfernt Material', () => {
 });
 
 describe.each(SHAPES)('Sockel $form, $height', (shape) => {
-  const base = baseDims(shape);
+  const base = baseDims(shape, DEFAULT_COUNT);
 
   test('geschlossen und maßhaltig, auch mit größtem Spiel', () => {
     for (const fit of [DEFAULT_FIT, FIT_MAX]) {

@@ -25,6 +25,7 @@ button[aria-pressed=true] { background: #2374c6; border-color: #2374c6; }
 .buttons { display: grid; gap: 6px; }
 .three { grid-template-columns: repeat(3, 1fr); }
 .three button { padding-inline: 4px; }
+.four { grid-template-columns: repeat(4, 1fr); }
 .two { grid-template-columns: 1fr 1fr; }
 #palette { display: grid; gap: 6px; }
 .color { display: flex; align-items: center; gap: 6px; }

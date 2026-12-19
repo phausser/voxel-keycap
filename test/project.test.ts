@@ -9,7 +9,8 @@ const example = (): Project => ({
   name: 'Hund "Größe" 1',
   fit: { stem: 0.12, peg: 0.2 },
   baseShape: { form: 'straight', height: 'low' },
-  voxels: [[[4, 4, 0], 'white'], [[9, 0, 15], 'black']],
+  count: 7,
+  voxels: [[[4, 4, 0], 'white'], [[6, 0, 11], 'black']],
 });
 
 /** Ändert die gespeicherte Datei an einer Stelle und versucht sie zu laden. */
@@ -24,13 +25,42 @@ test('Speichern und Laden ergibt dasselbe Projekt', () => {
   expect(parseProject(serializeProject(newProject()))).toEqual(newProject());
 });
 
-test('Version 1 lädt mit konischem Sockel in normaler Höhe', () => {
-  const project = loadWith((d) => {
-    d.version = 1;
-    delete d.base.form;
-    delete d.base.height;
-  })();
-  expect(project).toEqual({ ...example(), baseShape: { form: 'tapered', height: 'normal' } });
+describe('ältere Dateien mit 2-mm-Voxeln', () => {
+  const load = (version: number, base: object, voxels: [number, number, number, string][]) => {
+    const data = JSON.parse(serializeProject(newProject()));
+    delete data.count;
+    return parseProject(JSON.stringify({
+      ...data, version, voxelSize: 2, voxels, base: { type: '1u-mx', color: 'black', ...base },
+    }));
+  };
+  const straight = { form: 'straight', height: 'low' };
+
+  test('Version 1: konisch und normal hoch, 6 pro Reihe', () => {
+    expect(load(1, {}, [[2, 2, 0, 'white'], [7, 7, 15, 'black']])).toEqual({
+      ...newProject(), count: 6, voxels: [[[0, 0, 0], 'white'], [[5, 5, 15], 'black']],
+    });
+  });
+
+  test('breitere Figur bekommt 8 pro Reihe', () => {
+    const p = load(1, {}, [[1, 4, 0, 'white'], [8, 4, 0, 'white']]);
+    expect(p.count).toBe(8);
+    expect(p.voxels.map(([c]) => c)).toEqual([[0, 3, 0], [7, 3, 0]]);
+  });
+
+  test('gerader Sockel der Version 2 bekommt 8 pro Reihe', () => {
+    const p = load(2, straight, [[1, 1, 0, 'white']]);
+    expect([p.count, p.baseShape, p.voxels]).toEqual([8, straight, [[[0, 0, 0], 'white']]]);
+  });
+
+  test('jede alte Figur passt, notfalls mit 10 pro Reihe', () => {
+    const corners: [number, number, number, string][] = [[0, 0, 0, 'white'], [9, 9, 15, 'white']];
+    for (const [version, base] of [[1, {}], [2, straight]] as const) {
+      const p = load(version, base, corners);
+      expect(p.count).toBe(10);
+      expect(p.voxels.map(([c]) => c)).toEqual([[0, 0, 0], [9, 9, 15]]);
+    }
+    expect(load(2, straight, [[4, 4, 15, 'white']]).count).toBe(10);
+  });
 });
 
 describe('ungültige Dateien', () => {
@@ -39,13 +69,15 @@ describe('ungültige Dateien', () => {
   });
 
   test('neuere Version wird als solche benannt', () => {
-    expect(loadWith((d) => { d.version = 3; })).toThrow(/neueren Version/);
+    expect(loadWith((d) => { d.version = 4; })).toThrow(/neueren Version/);
   });
 
   test.each<[string, (d: any) => void]>([
     ['Version fehlt', (d) => { delete d.version; }],
     ['Name leer', (d) => { d.name = ' '; }],
-    ['andere Voxelgröße', (d) => { d.voxelSize = 4; }],
+    ['Voxelanzahl unbekannt', (d) => { d.count = 12; }],
+    ['Voxel über der Höhe', (d) => { d.voxels[0][2] = 12; }],
+    ['Voxel neben dem Raster', (d) => { d.voxels[0][0] = 7; }],
     ['Palette leer', (d) => { d.palette = []; }],
     ['Farbe doppelt', (d) => { d.palette.push(d.palette[0]); }],
     ['Farbwert falsch', (d) => { d.palette[0].hex = 'red'; }],
@@ -71,7 +103,7 @@ test('Laden ersetzt die Figur und leert den Verlauf', () => {
   m.begin();
   m.apply('draw', [[1, 1, 1]], 'alt');
   m.commit();
-  m.load(example().voxels);
+  m.load(example().voxels, { count: 7, layers: 12 });
   expect([...m.entries()]).toEqual(example().voxels);
   expect(m.canUndo).toBe(false);
   expect(m.usesColor('alt')).toBe(false);

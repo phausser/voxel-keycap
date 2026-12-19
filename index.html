@@ -24,12 +24,13 @@
     </section>
 
     <section>
-      <div class="buttons two">
+      <div class="buttons three">
         <button data-tool="draw" title="Taste B">Zeichnen</button>
-        <button data-tool="erase" title="Taste E">Löschen</button>
         <button data-tool="paint" title="Taste C">Einfärben</button>
         <button data-tool="pick" title="Taste I">Pipette</button>
       </div>
+      <small>Beim Zeichnen: Linksklick setzt, Rechtsklick löscht.</small>
+      <label class="check"><input id="mirror" type="checkbox" autocomplete="off"> Links/rechts spiegeln</label>
       <div class="buttons two">
         <button id="undo" disabled>Rückgängig</button>
         <button id="redo" disabled>Wiederholen</button>
@@ -37,22 +38,32 @@
     </section>
 
     <section>
-      <h2>Voxelgröße</h2>
-      <div class="buttons two">
-        <button data-size="2" title="Taste 1">2 mm</button>
-        <button data-size="4" title="Taste 2">4 mm</button>
+      <h2>Figur verschieben</h2>
+      <div class="buttons three">
+        <button data-shift="-1,0,0">Links</button>
+        <button data-shift="0,1,0">Hinten</button>
+        <button data-shift="0,0,1">Oben</button>
+        <button data-shift="1,0,0">Rechts</button>
+        <button data-shift="0,-1,0">Vorne</button>
+        <button data-shift="0,0,-1">Unten</button>
       </div>
-      <label class="check"><input id="mirror" type="checkbox" autocomplete="off"> Links/rechts spiegeln</label>
+      <small>Was auf einer Seite hinausgeht, kommt gegenüber wieder herein.</small>
     </section>
 
     <section>
-      <h2>Farben</h2>
-      <div id="palette"></div>
-      <button id="add-color">Farbe hinzufügen</button>
-    </section>
-
-    <section>
-      <h2>Sockel</h2>
+      <h2>Sockel und Raster</h2>
+      <span id="count-label">Voxel pro Reihe</span>
+      <div class="buttons four" role="group" aria-labelledby="count-label">
+        <button data-count="5">5</button>
+        <button data-count="6">6</button>
+        <button data-count="7">7</button>
+        <button data-count="8">8</button>
+        <button data-count="9">9</button>
+        <button data-count="10">10</button>
+        <button data-count="11">11</button>
+      </div>
+      <small id="cell-size"></small>
+      <p id="base-message" class="warning" role="alert" hidden></p>
       <label><span>Form</span><select id="base-form" autocomplete="off">
         <option value="tapered">Konisch</option>
         <option value="straight">Gerade</option>
@@ -62,6 +73,12 @@
         <option value="low">Flach (6,5 mm)</option>
       </select></label>
       <label><span>Farbe</span><select id="base-color" autocomplete="off"></select></label>
+    </section>
+
+    <section>
+      <h2>Farben</h2>
+      <div id="palette"></div>
+      <button id="add-color">Farbe hinzufügen</button>
     </section>
 
     <label><span>Schichten anzeigen <output id="layers-value"></output></span>
@@ -79,7 +96,6 @@
     </section>
 
     <p id="count">Lädt …</p>
-    <p id="warning" class="warning" hidden>Die Figur ragt über den Tastenabstand von 19,05 mm hinaus und kann an Nachbartasten stoßen.</p>
 
     <details>
       <summary>Passung und Testdrucke</summary>
@@ -98,7 +114,7 @@
       <small>Sockel und Zapfen-Test entsprechen der gewählten Form und Höhe.</small>
     </details>
 
-    <small>Ansicht drehen: rechte Maustaste oder im leeren Bereich ziehen. Zoomen: Mausrad.</small>
+    <small>Ansicht drehen: mit der rechten Maustaste oder im leeren Bereich ziehen. Zoomen: Mausrad.</small>
   </aside>
   <main id="viewport"></main>
   <dialog id="discard" aria-labelledby="discard-title">

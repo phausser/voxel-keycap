@@ -18,7 +18,7 @@ Ein Editor für Tastatur-Keycaps mit Voxelfiguren. Auf einem festen Sockel baut 
 
 1. **[V]** Alles ist in echten Millimetern, Export immer 100 %. Es gibt keine Skalierfunktion.
 2. **[V]** Der Sockel ist fest: nicht löschbar, nicht mit Voxeln veränderbar. Wählbar sind Farbe, Form (konisch oder gerade) und Höhe (normal oder flach), siehe Abschnitt 3. Die Passung am Kreuz ist eine Druckereinstellung.
-3. **[V]** Voxelgrößen sind Zweierpotenzen, mindestens 2 mm.
+3. **[V]** Statt einer Voxelgröße in mm wird die Anzahl Voxel pro Reihe gewählt: 5 bis 11. Sie füllen genau die Breite der Sockeloberseite.
 4. **[V]** Zusammenhängende Voxel einer Farbe sind genau ein Teil und eine Datei.
 5. **[V]** Die Teile müssen sich zusammenstecken lassen. Der Editor prüft das.
 6. **[V]** Zieldrucker: FDM mit 0,4-mm-Düse.
@@ -37,10 +37,10 @@ Grundfläche und MX-Kreuz sind bei allen Sockeln gleich. **Form** und **Höhe** 
 | Stecklöcher | 2 × Ø 3 mm bei x = ±3 mm |
 | Spiel pro Seite **[A]** | Kreuz 0,08 mm, Zapfen 0,15 mm |
 
-| Form | Oberseite | Voll aufliegende Voxel |
-|---|---|---|
-| Konisch | 12 × 12 mm | 6 × 6 |
-| Gerade, senkrechte Seiten | 18 × 18 mm | 8 × 8, ringsum 1 mm Rand |
+| Form | Oberseite |
+|---|---|
+| Konisch | 12 × 12 mm |
+| Gerade, senkrechte Seiten | 18 × 18 mm |
 
 | Höhe | Normal | Flach |
 |---|---|---|
@@ -49,38 +49,49 @@ Grundfläche und MX-Kreuz sind bei allen Sockeln gleich. **Form** und **Höhe** 
 | Lochtiefe / Zapfenlänge | 3 / 2,8 mm | 1,5 / 1,3 mm **[A]** |
 
 - Die Oberseite ist immer eben. Um und unter jedem Steckloch bleiben mindestens 0,8 mm, auch zum Kreuz hin.
-- Die Löcher liegen überall gleich. Eine Figur behält beim Wechsel ihre Voxel und ihre Sockelzapfen.
-- Verlieren Voxel beim Wechsel ihre Auflage, gelten die Regeln aus Abschnitt 6.
+- Die Löcher liegen überall gleich.
 - Koordinaten: Z nach oben. Für Figur und Montage ist z = 0 die Mitte der Sockeloberseite, exportiert wird auf z = 0 abgelegt.
 
 Die Kreuzmaße sind noch nicht an einem echten Schalter geprüft.
 
 ## 4. Voxelraum
 
-- Basisraster: 2 mm. **4 mm** setzt einen Block aus 2 × 2 × 2 Basisvoxeln. Die Größe ist eine Pinselgröße, Umschalten verändert vorhandene Voxel nie.
-- Arbeitsraum **[V]**: 10 × 10 × 16 Basisvoxel = 20 × 20 × 32 mm, mittig auf der Sockeloberseite.
-- 4-mm-Blöcke rasten so ein, dass sie bündig zur 12-mm-Oberseite liegen. Auf dem geraden Sockel liegen sie nicht bündig zum Rand.
-- Voxel beginnen oberhalb des Sockels. Überhang über die Oberseite ist erlaubt.
-- Der Tastenabstand beträgt 19,05 mm. Voxel in der äußersten Reihe ragen darüber hinaus und lösen eine **Warnung** aus.
+- In Breite und Tiefe liegen gleich viele Voxel, **5 bis 11 [V]**. Standard ist 6. Alle Voxel sind Würfel.
+- Das Raster ist genau so breit wie die Sockeloberseite, nichts steht über **[V]**. Die Voxelgröße ergibt sich daraus:
+
+| Voxel pro Reihe | Konisch (12 mm) | Gerade (18 mm) |
+|---|---|---|
+| 5 | 2,4 mm, 13 hoch | 3,6 mm, 8 hoch |
+| 6 | 2 mm, 16 hoch | 3 mm, 10 hoch |
+| 7 | 1,71 mm, 18 hoch | 2,57 mm, 12 hoch |
+| 8 | 1,5 mm, 21 hoch | 2,25 mm, 14 hoch |
+| 9 | 1,33 mm, 24 hoch | 2 mm, 16 hoch |
+| 10 | 1,2 mm, 26 hoch | 1,8 mm, 17 hoch |
+| 11 | 1,09 mm, 29 hoch | 1,64 mm, 19 hoch |
+
+- In der Höhe passen so viele Voxel, wie in 32 mm Platz haben **[V]**.
+- Konisch ab 7 und gerade ab 10 Voxeln pro Reihe sind Voxel kleiner als 2 mm. Das ist zulässig, einzelne Voxel sind dort aber schwer zu drucken **[A]**.
+- Wechsel von Anzahl oder Form bei vorhandener Figur: Die Voxel behalten ihre Anordnung, rücken möglichst in die Mitte und ändern ihre Größe. Passt die Figur nicht, wird der Wechsel mit einer Meldung abgelehnt. Der Undo-Verlauf beginnt danach neu. Ein Wechsel nur der Sockelhöhe ändert an der Figur nichts.
 - Ein Voxel hat genau eine Farbe aus der Palette.
 
 ## 5. Editor
 
 | Funktion | Verhalten |
 |---|---|
-| Zeichnen | Klick auf eine Fläche von Sockel oder Voxel setzt dort einen Block an. Belegte Zellen bleiben unverändert. |
-| Löschen | Entfernt den Block unter dem Zeiger in Pinselgröße. Der Sockel bleibt. |
-| Einfärben | Färbt den Block unter dem Zeiger in Pinselgröße um. |
+| Zeichnen | Klick auf eine Fläche von Sockel oder Voxel setzt dort einen Voxel an. Belegte Zellen bleiben unverändert. |
+| Löschen | Beim Zeichnen mit kurzem Rechtsklick (auf dem Mac auch Ctrl+Klick): entfernt den Voxel unter dem Zeiger. Der Sockel bleibt. Es gibt kein eigenes Löschwerkzeug. |
+| Einfärben | Färbt den Voxel unter dem Zeiger um. |
 | Pipette | Übernimmt die Farbe unter dem Zeiger. |
-| Vorschau | Zeigt vor dem Klick, welche Zellen betroffen sind. |
-| Ziehen | Wendet das Werkzeug entlang der Bewegung an; ein Zug ist ein Undo-Schritt. Zeichnen bleibt dabei in der Ebene des ersten Klicks, Löschen trägt pro Zug nur die anfangs sichtbare Lage ab. |
+| Vorschau | Zeigt vor dem Klick, welche Zellen betroffen sind. Bei gedrückter rechter Taste rot der Voxel, der gelöscht wird. |
+| Ein Klick, ein Voxel **[V]** | Auch bei längerem Halten oder Ziehen ändert ein Klick nur einen Voxel (mit Spiegeln zusätzlich das Gegenstück). Jeder Klick ist ein Undo-Schritt. |
 | Undo / Redo | Mindestens 100 Schritte. |
+| Verschieben **[V]** | Schiebt die ganze Figur um einen Voxel nach links, rechts, vorne, hinten, oben oder unten, gesehen von vorn. Was auf einer Seite des Rasters hinausgeht, kommt gegenüber wieder herein. Ausgeblendete Schichten wandern mit. Ein Undo-Schritt. |
 | Spiegeln | Optional links/rechts an der Mittelebene. |
 | Schichten | Blendet alles oberhalb einer wählbaren Höhe aus. Ausgeblendete Voxel sind vor Änderungen geschützt. |
 | Palette | Farben anlegen, benennen, ändern. Löschen nur, wenn unbenutzt. |
-| Kamera | Rechte Maustaste oder Ziehen im leeren Bereich dreht, Mausrad zoomt, mittlere Taste verschiebt. |
+| Kamera | Ziehen mit der rechten Maustaste oder im leeren Bereich dreht, Mausrad zoomt, mittlere Taste verschiebt. |
 
-Tastatur: `B` Zeichnen, `E` Löschen, `C` Einfärben, `I` Pipette, `1`/`2` Voxelgröße, `Cmd/Ctrl+Z` Undo, `Shift+Cmd/Ctrl+Z` Redo, `Cmd/Ctrl+S` Speichern, `Cmd/Ctrl+O` Laden.
+Tastatur: `B` Zeichnen, `C` Einfärben, `I` Pipette, `Cmd/Ctrl+Z` Undo, `Shift+Cmd/Ctrl+Z` Redo, `Cmd/Ctrl+S` Speichern, `Cmd/Ctrl+O` Laden.
 
 ## 6. Teile
 
@@ -106,7 +117,7 @@ Tastatur: `B` Zeichnen, `E` Löschen, `C` Einfärben, `I` Pipette, `1`/`2` Voxel
 ### Zapfen **[A]**
 - Zapfen zeigen immer in Steckrichtung. Das zuletzt eingesetzte Teil trägt den Zapfen, das Gegenstück das Loch.
 - **Figur auf Sockel:** Zapfen Ø 3 mm für die vorhandenen Löcher, 2,8 mm lang, beim flachen Sockel 1,3 mm. Ein Zapfen entsteht nur, wenn das Voxelteil seinen Querschnitt vollständig bedeckt.
-- **Teil an Teil:** ab 4 × 4 mm Auflage ein runder Zapfen, 1,8 mm lang, in einem Loch Ø 2,1 mm, 2 mm tief. Der Zapfen ist um das Spiel dünner, mit Standardwert Ø 1,8 mm. Das Gegenstück muss dort 4 mm dick sein. Ist Platz, bekommt ein Teil zwei Zapfen gegen Verdrehen, möglichst weit auseinander. Sockelzapfen zählen mit.
+- **Teil an Teil:** ab 4 × 4 mm Auflage, aufgerundet auf ganze Voxel, ein runder Zapfen, 1,8 mm lang, in einem Loch Ø 2,1 mm, 2 mm tief. Der Zapfen ist um das Spiel dünner, mit Standardwert Ø 1,8 mm. Das Gegenstück muss dort mindestens 2,8 mm dick sein, ebenfalls auf ganze Voxel aufgerundet. Das sind je nach Voxelgröße 2 × 2 bis 4 × 4 Voxel und ein bis drei Lagen. Ist Platz, bekommt ein Teil zwei Zapfen gegen Verdrehen, möglichst weit auseinander. Sockelzapfen zählen mit.
 - Um jedes Loch und an seinem Boden bleiben mit Standardspiel mindestens 0,8 mm Material. Passt das nicht, entsteht kein Zapfen. Löcher teilen sich nie einen Voxel.
 - Kein Zapfen möglich, aber das Teil sitzt in einer Tasche, ist also quer zur Steckrichtung von allen vier Seiten gehalten: zulässig. Die Anleitung empfiehlt bei Bedarf Kleber.
 - Weder Zapfen noch Tasche: **Warnung** „muss geklebt werden“.
@@ -126,9 +137,9 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus�
 ```json
 {
   "format": "voxel-keycap",
-  "version": 2,
+  "version": 3,
   "name": "Hund",
-  "voxelSize": 2,
+  "count": 6,
   "base": { "type": "1u-mx", "form": "tapered", "height": "normal", "color": "black" },
   "fit": { "stem": 0.08, "peg": 0.15 },
   "palette": [
@@ -140,12 +151,13 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus�
 ```
 
 - Voxel sind `[x, y, z, Farb-ID]`, Indizes ab 0, gezählt von der Ecke mit den kleinsten Koordinaten.
-- `voxelSize` ist die Größe des Basisvoxels, nicht die Pinselgröße. Bisher gibt es nur 2.
+- `count` ist die Anzahl Voxel pro Reihe. Die Voxelgröße folgt aus `count` und `form` und wird nicht gespeichert.
 - Ungültige oder neuere Dateien werden mit verständlicher Meldung abgelehnt. Das offene Projekt bleibt dabei erhalten.
 - Vor dem Laden oder Neuanlegen wird bei ungespeicherten Änderungen gefragt.
 - Die automatische Sicherung läuft nach jeder Änderung und wird beim Start wiederhergestellt. Sie ersetzt keine Datei. Es gibt eine pro Browser; bei mehreren offenen Tabs gilt die letzte Änderung.
 - Laden leert den Undo-Verlauf.
 - `form` ist `tapered` (konisch) oder `straight` (gerade), `height` ist `normal` oder `low` (flach). Dateien der Version 1 kennen beides nicht und laden als konisch und normal hoch.
+- Die Versionen 1 und 2 hatten ein festes Raster aus 10 × 10 × 16 Voxeln à 2 mm. Beim Laden bekommen sie die kleinste passende Anzahl aus 6, 8 und 10 Voxeln pro Reihe, auf dem geraden Sockel aus 8 und 10. Mit 10 passt jede alte Figur.
 
 ### Export
 - ZIP mit einer binären STL pro Teil, 1 Einheit = 1 mm. Namen: `00_sockel_schwarz.stl`, `01_weiss.stl`, fortlaufend in Montagereihenfolge.
@@ -175,7 +187,7 @@ Beispiel: `feat(editor): Spiegeln links/rechts ergänzen`
 
 ## 10. Abnahme von Version 1
 
-Der Hund aus der Vorlage lässt sich, vereinfacht auf 2-mm-Voxel, bauen, speichern, wieder laden und exportieren. Alle Teile lassen sich in 100 % drucken und in der angegebenen Reihenfolge zusammenstecken. Die Figur hält auf dem Sockel, der Sockel auf einem MX-Schalter.
+Der Hund aus der Vorlage lässt sich, vereinfacht auf höchstens 11 Voxel pro Reihe, bauen, speichern, wieder laden und exportieren. Alle Teile lassen sich in 100 % drucken und in der angegebenen Reihenfolge zusammenstecken. Die Figur hält auf dem Sockel, der Sockel auf einem MX-Schalter.
 
 ## 11. Offene Punkte
 

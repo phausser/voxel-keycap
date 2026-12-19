@@ -28,7 +28,7 @@ export interface BaseShape {
 
 export const DEFAULT_SHAPE: BaseShape = { form: 'tapered', height: 'normal' };
 
-/** 12 mm = 6 Voxel à 2 mm oder 3 à 4 mm. Auf 18 mm liegen 8 Voxel à 2 mm mit 1 mm Rand. */
+/** Kantenlänge der Oberseite. Auf sie verteilen sich die Voxel einer Reihe. */
 export const TOP_SIZES: Record<BaseForm, number> = { tapered: 12, straight: BASE.bottomSize };
 
 /**
@@ -40,25 +40,39 @@ export const BASE_HEIGHTS = {
   low: { height: 6.5, cavityHeight: 4.2, pegHoleDepth: 1.5, pegLength: 1.3 },
 } as const satisfies Record<BaseHeight, object>;
 
-/** Von Form und Höhe abhängige Maße eines Sockels. */
+/** Wählbare Anzahl Voxel pro Reihe, in Breite und Tiefe gleich. */
+export const COUNTS = [5, 6, 7, 8, 9, 10, 11] as const;
+export const DEFAULT_COUNT = 6;
+/** Höchstens so hoch wird die Figur, in mm. */
+export const FIGURE_HEIGHT = 32;
+
+/** Von Form, Höhe und Voxelanzahl abhängige Maße. */
 export interface BaseDims {
   topSize: number;
   height: number;
   cavityHeight: number;
   pegHoleDepth: number;
   pegLength: number;
+  /** Voxel pro Reihe. */
+  count: number;
+  /** Kantenlänge eines Voxels in mm. */
+  cell: number;
+  /** Voxel übereinander. */
+  layers: number;
 }
 
-export const baseDims = ({ form, height }: BaseShape): BaseDims =>
-  ({ topSize: TOP_SIZES[form], ...BASE_HEIGHTS[height] });
+export function baseDims({ form, height }: BaseShape, count: number): BaseDims {
+  const topSize = TOP_SIZES[form];
+  const cell = topSize / count;
+  const layers = Math.floor(FIGURE_HEIGHT / cell + 1e-9);
+  return { topSize, ...BASE_HEIGHTS[height], count, cell, layers };
+}
 
 /**
- * Zapfen zwischen Teilen. Das Loch sitzt mittig in einem 4 × 4 × 4 mm großen Block;
- * mit Standardspiel bleiben ringsum 0,8 mm und am Boden 2 mm Material.
+ * Zapfen zwischen Teilen. Mit Standardspiel bleiben um das Loch und an seinem Boden
+ * mindestens wall mm Material.
  */
-export const JOINT = { holeDiameter: 2.1, holeDepth: 2, pegLength: 1.8 } as const;
-
-export const VOXEL_SIZES = [2, 4] as const;
+export const JOINT = { holeDiameter: 2.1, holeDepth: 2, pegLength: 1.8, wall: 0.8 } as const;
 
 export interface Fit {
   /** Spiel pro Seite am MX-Kreuz. */
