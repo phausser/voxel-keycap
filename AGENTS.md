@@ -1,0 +1,54 @@
+# AGENTS.md
+
+Web-Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft vollständig im Browser, ohne Server.
+
+- [SPEC.md](SPEC.md): was gebaut wird. Maßgeblich bei Widersprüchen.
+- [PLAN.md](PLAN.md): Reihenfolge und Status.
+
+Vor der Arbeit beide lesen. Ändert sich das Verhalten, die Spec im selben Commit anpassen; erledigte Punkte im Plan abhaken. Mit **Pat** markierte Punkte hakt nur Pat ab.
+
+## Befehle
+
+```sh
+npm install
+npm run dev      # Entwicklungsserver
+npm test         # Vitest, einmaliger Lauf
+npm run build    # Typprüfung und Produktions-Build
+```
+
+Vor jedem Commit müssen `npm test` und `npm run build` fehlerfrei sein. `npm test` allein prüft keine Typen.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `src/params.ts` | Alle Maße von Sockel und Passungen |
+| `src/geometry.ts` | Sockel und Testteile mit manifold-3d |
+| `src/stl.ts` | Binärer STL-Export |
+| `src/voxels.ts` | Voxelmodell, Undo, Raster- und Strahlberechnung |
+| `src/editor.ts` | Three.js-Ansicht und Mausbedienung |
+| `src/main.ts` | Seitenleiste, Palette, Tastenkürzel |
+| `test/` | Tests für Geometrie und Voxellogik |
+
+## Regeln
+
+- **Einheiten:** Millimeter, Z nach oben, Ursprung in der Mitte der Sockelunterseite. Nie skalieren, exportiert wird immer 100 %.
+- **Sockel:** Für Benutzer unveränderlich bis auf Farbe und Passung. Maße nur in `src/params.ts` ändern.
+- **Raster:** Basisvoxel 2 mm. 4 mm ist nur eine Pinselgröße und wird nicht gespeichert.
+- **Trennung:** Voxel-, Teile- und Stecklogik bleibt frei von Three.js und DOM und bekommt Tests.
+- **WASM-Speicher:** Objekte aus manifold-3d werden nicht automatisch freigegeben. In `geometry.ts` jedes neue Objekt mit `t(...)` erfassen, auch Zwischenergebnisse.
+- **Netze:** Jedes exportierte Teil ist genau ein geschlossener Körper. Neue Geometrie mit `inspect` in `test/geometry.test.ts` prüfen.
+- **Undo:** Änderungen an Voxeln laufen über `begin`, `apply`, `commit` des Modells.
+- **Sprache:** Oberfläche, Kommentare und Dokumentation auf Deutsch, Bezeichner im Code auf Englisch.
+
+Änderungen an der Bedienung zusätzlich im Browser ausprobieren, die Tests decken sie nicht ab.
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/), Beschreibung auf Deutsch, Einzelheiten in SPEC.md, Abschnitt 9:
+
+```
+feat(editor): Spiegeln links/rechts ergänzen
+fix(export): Teile auf z = 0 ablegen
+docs: Plan aktualisieren
+```

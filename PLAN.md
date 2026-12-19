@@ -1,0 +1,87 @@
+# Voxel Keycap: Plan
+
+Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benutzbarem und grünen Tests (`npm test`, `npm run build`).
+
+## Schritt 1: Sockel und Testdrucke
+
+- [x] Projektgerüst mit 3D-Ansicht
+- [x] Sockel mit Kreuz und Stecklöchern
+- [x] STL-Ausgabe, Tests auf Maße und geschlossene Körper
+- [x] Testteile für Kreuz und Zapfen
+- [ ] Export-Knopf im Browser prüfen, Zapfen-Test ansehen
+- [ ] **Pat:** Testteile drucken, an Schalter und Sockel probieren
+- [ ] Ermittelte Werte als Standard in `src/params.ts` eintragen
+
+**Fertig, wenn:** der gedruckte Sockel fest auf dem Schalter sitzt und die Zapfenplatte ohne Kleber hält.
+
+## Schritt 2: Voxel-Editor
+
+- [x] Voxelmodell: setzen, löschen, färben, 4-mm-Blöcke, Grenzen (`src/voxels.ts`)
+- [x] Undo/Redo auf Basis ganzer Züge
+- [x] Voxel darstellen, Fläche unter dem Zeiger finden, Vorschau
+- [x] Werkzeuge, Voxelgröße, Palette, Tastenkürzel
+- [x] Spiegeln und Schichtansicht
+- [x] Warnung bei Überschreiten des Tastenabstands
+- [ ] **Pat:** Bedienung ausprobieren, eine Figur bauen
+
+**Tests:** Blockausrichtung, Grenzen, Sockelschutz, Undo/Redo.
+**Fertig, wenn:** sich der Hund vollständig bauen lässt.
+
+## Schritt 3: Laden und Speichern
+
+- [ ] Projektformat mit Prüfung beim Laden (`src/project.ts`)
+- [ ] Speichern, Laden, Neu, Nachfrage bei ungespeicherten Änderungen
+- [ ] Automatische Sicherung im Browser
+
+**Tests:** Speichern und Laden ergibt dasselbe Projekt; defekte und neuere Dateien werden abgelehnt.
+**Fertig, wenn:** ein Projekt Neustart und Dateiaustausch übersteht.
+
+## Schritt 4: Teile und STL-Export
+
+- [ ] Teile erkennen (`src/parts.ts`)
+- [ ] Fehler: Kanten-/Eckberührung, schwebende Teile
+- [ ] Teileliste mit Hervorhebung
+- [ ] Voxelteile in saubere Netze umwandeln
+- [ ] ZIP-Export mit einer STL pro Teil
+
+**Tests:** gleiche Farbe getrennt/verbunden, Diagonalen, schwebende Teile, Maße und geschlossene Netze.
+**Fertig, wenn:** der Slicer alle Teile ohne Reparaturhinweis öffnet. Die Teile haben hier noch keine Zapfen.
+
+## Schritt 5: Zusammenstecken
+
+- [ ] Steckrichtung und Montagereihenfolge (`src/assembly.ts`)
+- [ ] Spiel an Kontaktflächen
+- [ ] Zapfen zum Sockel, danach Zapfen zwischen Teilen
+- [ ] Meldungen „verhakt“ und „muss geklebt werden“
+- [ ] Explosionsansicht, `montage.txt`, Druckausrichtung
+- [ ] **Pat:** kleine Testfigur mit zwei Farben drucken
+
+**Tests:** einfache Stapel, eingeschlossene Teile, Taschen, Mindestwandstärken. Zusammengesetzte Teile dürfen sich nicht überschneiden.
+**Fertig, wenn:** die gedruckte Testfigur zusammenpasst.
+
+## Schritt 6: Abnahme
+
+- [ ] Hund als Beispielprojekt beilegen
+- [ ] **Pat:** Hund drucken und zusammenbauen
+- [ ] Passungen und Zapfenregeln nachziehen
+- [ ] Kurze README mit Start und Druckhinweisen
+
+**Fertig, wenn:** die Abnahme aus SPEC.md, Abschnitt 10, erfüllt ist.
+
+## Abhängigkeiten
+
+Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die gemessenen Passungswerte, bevor er abgeschlossen werden kann.
+
+## Risiken
+
+| Risiko | Umgang |
+|---|---|
+| Kreuz passt nicht oder der Schaft reißt | Teststreifen zuerst, Wert einstellbar |
+| Zapfen Ø 2 mm brechen beim FDM-Druck | Früh mit kleiner Figur testen; Alternative: eckige Zapfen oder Kleben |
+| Kleine Teile bieten keinen Platz für Zapfen | Taschen nutzen, sonst Klebehinweis |
+| Überhänge der Figur brauchen Stützen | Druckausrichtung pro Teil, Hinweis in der README |
+| Hohe Figuren machen die Taste kopflastig | Beim Abnahmedruck prüfen, Arbeitsraum notfalls begrenzen |
+
+## Später möglich
+
+3MF mit Farben, Mehrfarbdruck, zweifarbiger Sockel, weitere Cap-Größen, 8-mm-Pinsel.
