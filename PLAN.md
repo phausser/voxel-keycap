@@ -64,15 +64,30 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 ## Schritt 6: Flache und gerade Sockel
 
 - [x] **Pat:** flache Caps haben ein MX-Kreuz und sind 6,5 mm hoch
-- [ ] Sockelmaße aus Form und Höhe ableiten statt fester Werte in `src/params.ts`
-- [ ] Gerader Sockel mit senkrechten Seiten und 18 × 18 mm Oberseite
-- [ ] Flacher Sockel mit angepassten Stecklöchern und Zapfen
-- [ ] Auflage, Zapfen, Spiel und Ansicht an Oberseite und Höhe anpassen
-- [ ] Auswahl in der Seitenleiste, Projektformat Version 2
+
+Entwurf, jeder Punkt lässt sich einzeln prüfen und committen:
+
+1. - [ ] **Nullpunkt auf die Sockeloberseite legen.** Figur, Montage und Ansicht rechnen heute mit der festen Höhe 9,5 mm. Mit z = 0 an der Oberseite hängen sie nicht mehr von der Höhe ab; der Sockel reicht nach unten. Exportiert wird weiterhin auf z = 0. Reiner Umbau, die STL-Dateien bleiben gleich.
+2. - [ ] **Maße aus Form und Höhe ableiten.** `baseDims(form, height)` in `src/params.ts` liefert Oberseite, Höhe, Hohlraum, Lochtiefe und Zapfenlänge. Gemeinsame Maße (Grundfläche, Schaft, Kreuz, Lochdurchmesser) bleiben fest.
+3. - [ ] **Vier Sockel bauen** in `src/geometry.ts`, mit Tests auf geschlossenen Körper und Mindestwandstärken.
+4. - [ ] **Auflage anpassen** in `src/parts.ts` und `src/assembly.ts`: gerade liegen 8 × 8 statt 6 × 6 Voxel auf. Zapfenlänge und seitliches Spiel folgen dem Sockel.
+5. - [ ] **Projektformat Version 2:** `base.form` (`tapered`/`straight`) und `base.height` (`normal`/`low`). Version 1 lädt als konisch und normal.
+6. - [ ] **Oberfläche:** Abschnitt „Sockel“ mit Form, Höhe und Farbe; Gitter auf der Oberseite passt sich an. `montage.txt` nennt die Variante. Der Zapfen-Test nutzt die Zapfenlänge des gewählten Sockels.
+7. - [ ] **Spec, README und AGENTS.md** nachziehen und im Browser prüfen.
+
+| Maß | normal | flach |
+|---|---|---|
+| Höhe | 9,5 mm | 6,5 mm |
+| Hohlraum | 5,5 mm | 4,2 mm |
+| Lochtiefe / Zapfenlänge | 3 / 2,8 mm | 1,5 / 1,3 mm |
+| Material unter dem Loch | 1 mm | 0,8 mm |
+
+Die Löcher bleiben bei allen Sockeln bei x = ±3 mm, damit eine Figur beim Wechsel dieselben Sockelzapfen behält. Beim flachen Sockel liegen sie teilweise über dem Kreuz; tiefer als 1,5 mm geht deshalb nicht.
+
 - [ ] **Pat:** flachen und geraden Sockel drucken und auf dem Schalter probieren
 
-**Tests:** alle vier Varianten geschlossen und mit Mindestwandstärken; Figuren passen auf jede Variante; Dateien der Version 1 bleiben ladbar.
-**Fertig, wenn:** sich eine Figur ohne Neuzeichnen auf jeden der vier Sockel setzen und exportieren lässt.
+**Tests:** vier Varianten geschlossen und mit Mindestwandstärken; dieselbe Figur passt auf jede Variante; auf der geraden Oberseite liegen auch die äußeren Voxel auf, nach dem Wechsel auf konisch meldet der Editor sie gegebenenfalls als schwebend; Version 1 bleibt ladbar.
+**Fertig, wenn:** sich eine Figur ohne Neuzeichnen auf jeden der vier Sockel setzen und exportieren lässt und die Testdrucke passen.
 
 ## Schritt 7: Abnahme
 
@@ -94,7 +109,7 @@ Die Schritte 2 bis 4 können vor dem Testdruck beginnen. Schritt 5 braucht die g
 |---|---|
 | Kreuz passt nicht oder der Schaft reißt | Teststreifen zuerst, Wert einstellbar |
 | Zapfen Ø 1,8 mm brechen beim FDM-Druck | Früh mit kleiner Figur testen; Alternative: eckige Zapfen oder Kleben |
-| Flacher Sockel hat kaum Material über dem Kreuz | Kürzere Zapfen, Löcher weiter außen, sonst Kleben |
+| Zapfen von 1,3 mm halten im flachen Sockel nicht | Beim Testdruck prüfen, sonst kleben |
 | Kleine Teile bieten keinen Platz für Zapfen | Taschen nutzen, sonst Klebehinweis |
 | Überhänge der Figur brauchen Stützen | Druckausrichtung pro Teil, Hinweis in der README |
 | Hohe Figuren machen die Taste kopflastig | Beim Abnahmedruck prüfen, Arbeitsraum notfalls begrenzen |
