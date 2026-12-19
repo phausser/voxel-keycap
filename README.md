@@ -14,7 +14,7 @@ Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft im Browser, ohne Insta
 2. Auf den Sockel oder einen Voxel klicken, um einen Voxel anzusetzen. Ein kurzer Rechtsklick löscht ihn wieder.
 3. Für Augen, Ohren und Beine „Links/rechts spiegeln“ einschalten. Mit „Figur verschieben“ rückt die ganze Figur um einen Voxel; was auf einer Seite hinausgeht, kommt gegenüber wieder herein.
 4. Mit „Speichern“ das Projekt als Datei sichern. Der Browser merkt sich den letzten Stand zusätzlich, das ersetzt aber keine Datei.
-5. Unter „Teile“ prüfen, ob Fehler gemeldet werden, und mit „Auseinanderziehen“ die Zapfen ansehen. Zum Weiterzeichnen den Regler wieder auf „aus“ stellen.
+5. Unter „Teile“ prüfen, ob Fehler gemeldet werden. Rot sind die betroffenen Voxel. Grün ist ein Vorschlag zur Lösung, den „Vorschlag übernehmen“ ausführt. Dann mit „Auseinanderziehen“ die Zapfen ansehen. Zum Weiterzeichnen den Regler wieder auf „aus“ stellen.
 6. „Alle Teile als ZIP“ exportieren. Die Dateien sind in Montagereihenfolge nummeriert, `montage.txt` beschreibt den Zusammenbau.
 
 | Aktion | Bedienung |

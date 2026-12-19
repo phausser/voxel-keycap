@@ -10,11 +10,14 @@ export interface Part {
 }
 
 export interface Issue {
-  kind: 'edge' | 'floating' | 'jammed';
+  kind: 'floating' | 'jammed';
   part: Part;
   /** Zu markierende Voxel. */
   cells: Vec3[];
 }
+
+/** Strecke zwischen zwei benachbarten Gitterpunkten. */
+export type Seam = [Vec3, Vec3];
 
 export interface Analysis {
   /** Vom Sockel aus nach außen sortiert. */
@@ -43,44 +46,28 @@ function sizeOf(cells: readonly Vec3[], cell: number): Vec3 {
   return max.map((v, a) => (v - min[a] + 1) * cell) as Vec3;
 }
 
-/** Sind die in mask gesetzten Zellen eines 2×2×2-Blocks über Flächen verbunden? */
-function connected(mask: number): boolean {
-  if (mask === 0) return true;
-  let seen = mask & -mask;
-  for (;;) {
-    let next = seen;
-    for (let i = 0; i < 8; i++) {
-      if (seen & (1 << i)) for (const bit of [1, 2, 4]) next |= mask & (1 << (i ^ bit));
-    }
-    if (next === seen) return seen === mask;
-    seen = next;
-  }
-}
-
 /**
- * Voxel an Stellen, an denen die Oberfläche des Teils sich nur an einer Kante oder
- * Ecke berührt. Geprüft wird jeder Gitterpunkt: Die belegten und die leeren der acht
- * umliegenden Zellen müssen jeweils über Flächen zusammenhängen.
+ * Kanten, an denen sich zwei Zellen des Teils nur diagonal berühren. Dort hätte das Netz
+ * keine Dicke, etwa zwischen zwei diagonal benachbarten Vertiefungen.
  */
-function edgeContacts(cells: readonly Vec3[]): Vec3[] {
+export function seamsOf(cells: readonly Vec3[]): Seam[] {
   const own = new Set(cells.map(indexOf));
-  const bad = new Set<number>();
-  const checked = new Set<string>();
+  const has = (cell: Readonly<Vec3>) => inGrid(cell) && own.has(indexOf(cell));
+  const seams: Seam[] = [];
   for (const cell of cells) {
-    for (let corner = 0; corner < 8; corner++) {
-      const start = cell.map((v, a) => v - ((corner >> a) & 1)) as Vec3;
-      const key = start.join();
-      if (checked.has(key)) continue;
-      checked.add(key);
-      const around = Array.from({ length: 8 }, (_, i) =>
-        start.map((v, a) => v + ((i >> a) & 1)) as Vec3);
-      let mask = 0;
-      around.forEach((c, i) => { if (inGrid(c) && own.has(indexOf(c))) mask |= 1 << i; });
-      if (connected(mask) && connected(~mask & 255)) continue;
-      around.forEach((c, i) => { if (mask & (1 << i)) bad.add(indexOf(c)); });
+    for (let axis = 0; axis < 3; axis++) {
+      const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+      // Nur in +u suchen, sonst käme jedes Paar doppelt vor.
+      for (const side of [-1, 1]) {
+        const step = (du: number, dv: number) =>
+          cell.map((x, a) => x + (a === u ? du : a === v ? dv : 0)) as Vec3;
+        if (!has(step(1, side)) || has(step(1, 0)) || has(step(0, side))) continue;
+        const from = step(1, side === 1 ? 1 : 0);
+        seams.push([from, from.map((x, a) => x + Number(a === axis)) as Vec3]);
+      }
     }
   }
-  return [...bad].map(cellAt);
+  return seams;
 }
 
 export function analyze(
@@ -123,8 +110,6 @@ export function analyze(
   const parts = [...attached, ...floating];
   const issues: Issue[] = [];
   for (const part of parts) {
-    const cells = edgeContacts(part.cells);
-    if (cells.length) issues.push({ kind: 'edge', part, cells });
     if (!attached.has(part)) issues.push({ kind: 'floating', part, cells: part.cells });
   }
   return { parts, issues };
@@ -132,7 +117,7 @@ export function analyze(
 
 /**
  * Geschlossenes Netz der Voxel eines Teils in mm, an seinem Platz in der Figur.
- * Benachbarte Flächen teilen sich ihre Eckpunkte.
+ * Benachbarte Flächen teilen sich ihre Eckpunkte. Nur für Teile ohne seamsOf geschlossen.
  */
 export function meshPart(part: Part, grid: Grid): TriMesh {
   const own = new Set(part.cells.map(indexOf));

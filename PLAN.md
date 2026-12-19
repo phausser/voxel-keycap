@@ -41,8 +41,10 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 ## Schritt 4: Teile und STL-Export
 
 - [x] Teile erkennen (`src/parts.ts`)
-- [x] Fehler: Kanten-/Eckberührung, schwebende Teile
+- [x] Fehler: schwebende Teile
+- [x] Kantenberührung im Export durch eine feine Fuge lösen
 - [x] Teileliste mit Hervorhebung
+- [x] Lösung für verhakte Teile vorschlagen (`src/fixes.ts`)
 - [x] Voxelteile in saubere Netze umwandeln
 - [x] ZIP-Export mit einer STL pro Teil
 - [ ] **Pat:** ZIP im Slicer öffnen und auf Reparaturhinweise achten

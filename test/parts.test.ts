@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { buildArchive, slug } from '../src/export';
 import { planAssembly } from '../src/assembly';
 import { baseDims, DEFAULT_COUNT, DEFAULT_SHAPE } from '../src/params';
-import { analyze as analyzeOn, layDown, meshPart as meshOn, type Part } from '../src/parts';
+import { analyze as analyzeOn, layDown, meshPart as meshOn, seamsOf, type Part } from '../src/parts';
 import { newProject } from '../src/project';
 import type { Vec3 } from '../src/voxels';
 import { inspect } from './inspect';
@@ -47,20 +47,11 @@ describe('Fehler', () => {
     expect(issues).toEqual([]);
   });
 
-  test('Kantenberührung innerhalb eines Teils', () => {
-    // Zwei diagonale Säulen, unten über Eck verbunden.
-    const cells: Vec3[] = [[4, 4, 0], [5, 4, 0], [5, 5, 0], [4, 4, 1], [5, 5, 1]];
-    const { issues } = analyze(white(...cells));
-    expect(issues.map((i) => i.kind)).toEqual(['edge']);
-    expect(issues[0].cells).toContainEqual([5, 5, 1]);
-    expect(inspect(meshPart(issues[0].part)).watertight).toBe(false);
-  });
-
-  test('Eckberührung innerhalb eines Teils', () => {
-    const path: Vec3[] = [
+  test('Kanten- und Eckberührung innerhalb eines Teils sind kein Fehler', () => {
+    expect(kinds(white([4, 4, 0], [5, 4, 0], [5, 5, 0], [4, 4, 1], [5, 5, 1]))).toEqual([]);
+    expect(kinds(white(
       [4, 4, 0], [3, 4, 0], [3, 4, 1], [3, 4, 2], [3, 5, 2], [4, 5, 2], [5, 5, 2], [5, 5, 1],
-    ];
-    expect(kinds(white(...path))).toEqual(['edge']);
+    ))).toEqual([]);
   });
 
   test('schwebend; die unterste Schicht liegt überall auf', () => {
@@ -75,6 +66,13 @@ describe('Fehler', () => {
   test('nur Kantenkontakt zum anderen Teil schwebt', () => {
     expect(kinds([...white([4, 4, 0]), ...black([5, 4, 1])])).toEqual(['floating']);
   });
+});
+
+test('Nahtstellen: jede Kante einmal, Ecken zählen nicht', () => {
+  expect(seamsOf([[4, 4, 0], [5, 4, 0], [5, 5, 0], [4, 4, 1], [5, 5, 1]]))
+    .toEqual([[[5, 5, 1], [5, 5, 2]]]);
+  expect(seamsOf([[4, 5, 0], [5, 4, 0]])).toEqual([[[5, 5, 0], [5, 5, 1]]]);
+  expect(seamsOf([[4, 4, 0], [5, 5, 1]])).toEqual([]);
 });
 
 describe('Netz', () => {
@@ -92,7 +90,7 @@ describe('Netz', () => {
     expect(r.minZ).toBe(0);
   });
 
-  test('fehlerfreie Zufallsfiguren ergeben geschlossene Netze, fehlerhafte nicht', () => {
+  test('Voxelnetze sind genau dann geschlossen, wenn sich keine Zellen nur an einer Kante berühren', () => {
     let seed = 1;
     const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     const seen = { good: 0, bad: 0 };
@@ -102,12 +100,11 @@ describe('Netz', () => {
       for (let i = 0; i < 27; i++) {
         if (random() < density) cells.push([3 + (i % 3), 3 + (Math.floor(i / 3) % 3), Math.floor(i / 9)]);
       }
-      const { parts, issues } = analyze(white(...cells));
-      for (const part of parts) {
+      for (const part of analyze(white(...cells)).parts) {
         const r = inspect(meshPart(part));
         expect(r.volume).toBeCloseTo(part.cells.length * dims.cell ** 3, 3);
-        const bad = issues.some((i) => i.kind === 'edge' && i.part === part);
-        expect(bad || r.watertight).toBe(true);
+        const bad = seamsOf(part.cells).length > 0;
+        expect(r.watertight).toBe(!bad);
         seen[bad ? 'bad' : 'good']++;
       }
     }

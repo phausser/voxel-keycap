@@ -97,9 +97,10 @@ Tastatur: `B` Zeichnen, `C` Einfärben, `I` Pipette, `Cmd/Ctrl+Z` Undo, `Shift+C
 
 - Zwei Voxel gehören zusammen, wenn sie dieselbe Farbe haben und sich eine **Fläche** teilen.
 - Berührung nur an Kante oder Ecke verbindet nicht.
-- Treffen sich Voxel **eines** Teils irgendwo nur an einer Kante oder Ecke, ist das Netz dort nicht sauber druckbar: **Fehler** mit Markierung. Das betrifft auch Farbwechsel: Liegen zwei eingesetzte Teile diagonal zueinander, hängt das umgebende Teil dort nur an einer Kante.
+- Treffen sich Voxel **eines** Teils an einer Stelle nur an einer Kante, etwa zwischen einem Auge und einem diagonal daneben liegenden Fleck, ist das **kein Fehler**. Das Netz hätte dort keine Dicke, deshalb trennt der Export die Kante mit einer 0,2 mm breiten Fuge. Das Teil hält trotzdem, weil seine Voxel immer über Flächen zusammenhängen.
 - Jedes Teil muss über Kontaktflächen, direkt oder über andere Teile, mit dem Sockel verbunden sein. Sonst **Fehler** „schwebt“.
 - Der Sockel bleibt immer ein eigenes Teil, auch wenn Voxel darüber dieselbe Farbe haben.
+- **Vorschlag:** Für kleine verhakte Teile, etwa einen versehentlich eingeschlossenen Voxel, schlägt der Editor vor, sie in der Farbe ihrer Umgebung zu färben. Die Voxel sind grün markiert, ein Knopf übernimmt den Vorschlag als Undo-Schritt. Schwebende Teile bekommen keinen Vorschlag.
 - Die Teileliste zeigt Name, Farbe, Maße und Status. Auswahl hebt das Teil hervor.
 
 ## 7. Steckverbindungen
@@ -110,7 +111,7 @@ Tastatur: `B` Zeichnen, `C` Einfärben, `I` Pipette, `Cmd/Ctrl+Z` Undo, `Shift+C
 - Bevorzugt werden Teile, die den Rest nicht vom Sockel trennen, dann Richtungen mit Zapfen, dann Taschen, dann von oben.
 - Ein Teil, das beim Einsetzen noch keine Verbindung zum Sockel hat, wird in der Anleitung vermerkt.
 - Die Montage wird erst berechnet, wenn Abschnitt 6 keine Fehler meldet.
-- Bleiben Teile übrig, sind sie verhakt: **Fehler** mit Markierung.
+- Bleiben Teile übrig, sind sie verhakt: **Fehler**. Markiert werden alle außer dem größten.
 - Grenze: Baugruppen, die nur gemeinsam bewegt werden können, erkennt Version 1 nicht und meldet sie als verhakt.
 
 ### Zapfen **[A]**

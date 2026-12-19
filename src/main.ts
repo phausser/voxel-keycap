@@ -4,6 +4,7 @@ import { planAssembly, type Assembly, type Step } from './assembly';
 import { loadBackup, storeBackup } from './autosave';
 import { Editor, type EditorSettings, type Tool } from './editor';
 import { buildArchive } from './export';
+import { jammedIssues, suggestFix, type Fix } from './fixes';
 import { buildBase, buildParts, buildPegTest, buildStemTest, type TriMesh } from './geometry';
 import { analyze, type Analysis, type Issue, type Part } from './parts';
 import {
@@ -33,9 +34,8 @@ function download(name: string, content: BlobPart, type: string) {
 }
 
 const ISSUE_TEXT: Record<Issue['kind'], string> = {
-  edge: 'Berührt sich nur an Kante oder Ecke. Dort Voxel ergänzen, entfernen oder umfärben.',
   floating: 'Schwebt: keine Verbindung zum Sockel.',
-  jammed: 'Verhakt: lässt sich nicht einzeln einsetzen. Weg nach außen freimachen oder umfärben.',
+  jammed: 'Verhakt: Dieses Teil ist von anderen eingeschlossen oder hält sie fest und lässt sich nicht einsetzen.',
 };
 
 /** Weg pro Schritt in der Explosionsansicht bei 100 %, in mm. */
@@ -92,6 +92,7 @@ async function start() {
   let analysis: Analysis = { parts: [], issues: [] };
   let assembly: Assembly = { steps: [], jammed: [] };
   let selected: Part | null = null;
+  let fix: Fix | null = null;
 
   /** Anzeigename; Teile gleicher Farbe werden durchgezählt. */
   const partName = (part: Part) => {
@@ -104,6 +105,7 @@ async function start() {
     editor.setMarks({
       focus: selected && selected.cells,
       errors: analysis.issues.flatMap((issue) => issue.cells),
+      fix: fix?.cells ?? [],
     });
     editor.refresh();
   };
@@ -178,6 +180,23 @@ async function start() {
     showExploded();
   });
 
+  const showFix = () => {
+    $('fix').hidden = !fix;
+    if (!fix) return;
+    const { cells, color } = fix;
+    const name = project.palette.find((c) => c.id === color)!.name;
+    const what = cells.length === 1 ? 'den grün markierten Voxel' : `die ${cells.length} grün markierten Voxel`;
+    const layer = Math.min(...cells.map((c) => c[2])) + 1;
+    $('fix-text').textContent = `Vorschlag: ${what} in „${name}“ umfärben (Schicht ${layer} von unten).`;
+  };
+  $('fix-apply').addEventListener('click', () => {
+    if (!fix) return;
+    model.begin();
+    model.apply('paint', fix.cells, fix.color);
+    model.commit();
+    voxelsChanged();
+  });
+
   /** Nach jeder Änderung an den Voxeln aufrufen. */
   const updateParts = () => {
     analysis = analyze(model.entries(), dims());
@@ -187,8 +206,10 @@ async function start() {
       const { steps, jammed } = assembly;
       // Teileliste und Dateien laufen in Montagereihenfolge.
       analysis.parts = [...steps.map((s) => s.part), ...jammed];
-      analysis.issues = jammed.map((part) => ({ kind: 'jammed', part, cells: part.cells }));
+      analysis.issues = jammedIssues(jammed);
     }
+    fix = assembly.jammed.length ? suggestFix(model.entries(), dims(), assembly.jammed) : null;
+    showFix();
     selected = null;
     closeExploded();
     explode.disabled = !analysis.parts.length || analysis.issues.length > 0;
@@ -272,6 +293,7 @@ async function start() {
         name.value = color.name;
         renderBaseOptions();
         renderParts();
+        showFix();
         changed();
       });
 

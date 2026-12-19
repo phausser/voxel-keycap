@@ -74,6 +74,12 @@ export function baseDims({ form, height }: BaseShape, count: number): BaseDims {
  */
 export const JOINT = { holeDiameter: 2.1, holeDepth: 2, pegLength: 1.8, wall: 0.8 } as const;
 
+/**
+ * Halbe Breite der Fuge, die Kanten ohne Dicke trennt. Viel schmaler als die Düse, im
+ * Druck also nicht zu sehen.
+ */
+export const SEAM_GAP = 0.1;
+
 export interface Fit {
   /** Spiel pro Seite am MX-Kreuz. */
   stem: number;

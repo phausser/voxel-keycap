@@ -144,6 +144,17 @@ test('dieselbe Figur passt mit denselben Zapfen auf alle vier Sockel', () => {
   }
 });
 
+test('Auge und diagonal liegender Fleck bleiben eigene Teile', () => {
+  const a = plan(
+    box('white', [0, 0, 0], [5, 5, 5]), box('black', [3, 0, 4], [3, 0, 4]),
+    box('black', [4, 1, 4], [5, 2, 5]));
+  expect(a.steps.map((s) => s.part.cells.length).sort((x, y) => y - x)).toEqual([207, 8, 1]);
+  expect(a.steps.find((s) => s.part.cells.length === 1)).toMatchObject({
+    out: [0, -1, 0], joint: 'pocket',
+  });
+  expectFits(a);
+});
+
 test('Spiel ändert keine Außenmaße freier Flächen', () => {
   const a = plan(box('white', [0, 0, 0], [5, 5, 1]), box('black', [0, 0, 2], [5, 5, 4]));
   const r = inspect(buildParts(wasm, a.steps, DEFAULT_FIT, dims)[0]);

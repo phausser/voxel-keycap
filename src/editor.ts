@@ -22,7 +22,10 @@ export interface EditorSettings {
 export interface Marks {
   /** Nur diese Voxel behalten ihre volle Farbe; null = alle. */
   focus: readonly Vec3[] | null;
+  /** Rot umrandete Voxel. */
   errors: readonly Vec3[];
+  /** Grün: Voxel, deren Änderung den Fehler behebt. */
+  fix: readonly Vec3[];
 }
 
 /** Fertiges Teil in der Explosionsansicht. */
@@ -92,7 +95,12 @@ export class Editor {
     new THREE.LineBasicMaterial({ color: '#ff3b30', depthTest: false }),
   );
   private exploded: { source: ExplodedPart; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> }[] = [];
-  private marks: Marks = { focus: null, errors: [] };
+  private marks: Marks = { focus: null, errors: [], fix: [] };
+  private cube = new THREE.BoxGeometry();
+  private fixMaterial = new THREE.MeshBasicMaterial({
+    color: '#34c759', depthTest: false, transparent: true, opacity: 0.55,
+  });
+  private hints = new THREE.Group();
   private pointer: { x: number; y: number } | null = null;
   /** Gedrückte rechte Maustaste, solange sie noch als Klick zählt. */
   private erasing: { x: number; y: number; cell: Vec3 } | null = null;
@@ -119,7 +127,7 @@ export class Editor {
     this.baseTop.position.z = 0.01;
     this.baseTop.updateMatrixWorld();
     this.voxels.frustumCulled = false;
-    this.scene.add(this.base, this.baseEdges, this.voxels, this.errorLines, ...this.previews);
+    this.scene.add(this.base, this.baseEdges, this.voxels, this.errorLines, this.hints, ...this.previews);
     this.errorLines.renderOrder = 1;
     this.errorLines.frustumCulled = false;
 
@@ -261,7 +269,21 @@ export class Editor {
     this.errorLines.geometry = new THREE.BufferGeometry();
     this.errorLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
     this.errorLines.visible = lines.length > 0;
+    this.showHints();
     this.requestRender();
+  }
+
+  /** Lösungsvorschlag, durch die Figur hindurch sichtbar. */
+  private showHints() {
+    this.hints.clear();
+    for (const target of this.marks.fix) {
+      if (target[2] >= this.settings.layers) continue;
+      const mesh = new THREE.Mesh(this.cube, this.fixMaterial);
+      mesh.position.set(...(target.map((v, a) => edgeAt(this.dims, a, v + 0.5)) as Vec3));
+      mesh.scale.setScalar(this.dims.cell + 0.04);
+      mesh.renderOrder = 2;
+      this.hints.add(mesh);
+    }
   }
 
   requestRender = () => {

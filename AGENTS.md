@@ -29,6 +29,7 @@ Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfr
 | `src/voxels.ts` | Voxelmodell, Undo, Verschieben, Rasterwechsel (`refit`), Strahlberechnung |
 | `src/parts.ts` | Teile erkennen, Fehlerprüfung, Voxelnetze, Ablegen auf dem Druckbett |
 | `src/assembly.ts` | Montagereihenfolge, Steckrichtung, Zapfen, Drucklage |
+| `src/fixes.ts` | Lösungsvorschläge für verhakte Teile |
 | `src/export.ts` | ZIP mit einer STL pro Teil und `montage.txt` |
 | `src/project.ts` | Projektformat: Schreiben, Lesen, Prüfen, ältere Versionen umrechnen |
 | `src/autosave.ts` | Automatische Sicherung im Browser |
@@ -44,7 +45,7 @@ Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfr
 - **Trennung:** Voxel-, Teile- und Stecklogik bleibt frei von Three.js und DOM und bekommt Tests.
 - **Montage:** Änderungen an Zapfen, Spiel oder Reihenfolge müssen die Zufallsfiguren in `test/assembly.test.ts` bestehen. Sie schieben die Teile für jede Voxelanzahl und beide Sockelformen überschneidungsfrei ineinander.
 - **WASM-Speicher:** Objekte aus manifold-3d werden nicht automatisch freigegeben. In `geometry.ts` jedes neue Objekt mit `t(...)` erfassen, auch Zwischenergebnisse.
-- **Netze:** Jedes exportierte Teil ist genau ein geschlossener Körper. Neue Geometrie mit `inspect` aus `test/inspect.ts` prüfen.
+- **Netze:** Jedes exportierte Teil ist genau ein geschlossener Körper. Neue Geometrie mit `inspect` aus `test/inspect.ts` prüfen. Kanten, an denen sich Voxel nur diagonal berühren, trennt `voxelBody` mit einer Fuge; sie sind kein Fehler für den Benutzer.
 - **Undo:** Änderungen an Voxeln laufen über `begin`, `apply`, `commit` oder `shift` des Modells. `load` leert den Verlauf.
 - **Projektformat:** Neue Felder in `parseProject` prüfen. Inkompatible Änderungen erhöhen `VERSION`; alte Dateien müssen ladbar bleiben.
 - **Änderungen melden:** In `main.ts` nach jeder Änderung an Voxeln `voxelsChanged()` aufrufen, bei allem anderen am Projekt `changed()`. Sonst fehlt die Änderung in der Sicherung. Sockelform, -höhe und Voxelanzahl nur über `changeBase()` ändern.

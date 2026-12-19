@@ -1,9 +1,9 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { axisOf, type Step } from './assembly';
 import {
-  BASE, JOINT, STEM_TEST_VALUES, TOP_SIZES, type BaseDims, type Fit,
+  BASE, JOINT, SEAM_GAP, STEM_TEST_VALUES, TOP_SIZES, type BaseDims, type Fit,
 } from './params';
-import { meshPart } from './parts';
+import { meshPart, seamsOf, type Part } from './parts';
 import { edgeAt, type Vec3 } from './voxels';
 
 export interface TriMesh {
@@ -187,15 +187,40 @@ function sideClearance(
   return cuts;
 }
 
+/**
+ * Voxelkörper eines Teils. Berühren sich Zellen nur an einer Kante, trennt sie dort eine
+ * feine Fuge. Das Teil hält trotzdem, denn seine Zellen hängen immer über Flächen zusammen.
+ */
+function voxelBody(m: ManifoldToplevel, t: Track, part: Part, base: BaseDims): Manifold {
+  const box = (from: Readonly<Vec3>, to: Readonly<Vec3>, grow = 0) => {
+    const min = from.map((v, a) => edgeAt(base, a, v) - grow) as Vec3;
+    const size = to.map((v, a) => edgeAt(base, a, v) + grow - min[a]) as Vec3;
+    return t(t(m.Manifold.cube(size)).translate(min));
+  };
+  const seams = seamsOf(part.cells);
+  if (!seams.length) {
+    const raw = meshPart(part, base);
+    return t(new m.Manifold(new m.Mesh({
+      numProp: 3, vertProperties: raw.positions, triVerts: raw.indices,
+    })));
+  }
+  // Ein gemeinsames Netz wäre an den Kanten nicht geschlossen, deshalb aus Quadern.
+  const cells = new Set(part.cells.map((c) => c.join()));
+  const rows = part.cells.filter(([x, y, z]) => !cells.has([x - 1, y, z].join())).map((start) => {
+    const end = [...start] as Vec3;
+    while (cells.has(end.join())) end[0]++;
+    return box(start, [end[0], end[1] + 1, end[2] + 1]);
+  });
+  const gaps = seams.map(([from, to]) => box(from, to, SEAM_GAP));
+  return t(m.Manifold.difference([t(m.Manifold.union(rows)), ...gaps]));
+}
+
 /** Alle Teile mit Zapfen, Löchern und Spiel, an ihrem Platz in der Figur. */
 export function buildParts(
   m: ManifoldToplevel, steps: readonly Step[], fit: Fit, base: BaseDims,
 ): TriMesh[] {
   return steps.map((step, i) => toMesh((t) => {
-    const raw = meshPart(step.part, base);
-    const voxels = t(new m.Manifold(new m.Mesh({
-      numProp: 3, vertProperties: raw.positions, triVerts: raw.indices,
-    })));
+    const voxels = voxelBody(m, t, step.part, base);
     const gaps = sideClearance(m, t, step, steps.slice(0, i), fit.peg, base);
     const body = gaps.length ? t(voxels.subtract(t(m.Manifold.union(gaps)))) : voxels;
     const pegs = step.pegs.map(({ center, host }) => {
