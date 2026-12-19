@@ -77,6 +77,15 @@ export class VoxelModel {
     }
   }
 
+  /** Ersetzt die ganze Figur und leert den Verlauf. */
+  load(entries: Iterable<readonly [Readonly<Vec3>, string]>) {
+    this.cells.fill(null);
+    for (const [cell, color] of entries) this.cells[indexOf(cell)] = color;
+    this.stroke = null;
+    this.undoStack = [];
+    this.redoStack = [];
+  }
+
   /** Beginnt einen Zug. Alle Änderungen bis commit sind ein Undo-Schritt. */
   begin() {
     this.commit();

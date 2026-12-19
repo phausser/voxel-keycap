@@ -1,20 +1,27 @@
 import Module from 'manifold-3d';
 import wasmUrl from 'manifold-3d/manifold.wasm?url';
+import { loadBackup, storeBackup } from './autosave';
 import { Editor, type EditorSettings, type Tool } from './editor';
 import { buildBase, buildPegTest, buildStemTest, type TriMesh } from './geometry';
-import { DEFAULT_FIT, VOXEL_SIZES, type Fit } from './params';
+import { FIT_MAX, VOXEL_SIZES, type Fit } from './params';
+import {
+  newProject, parseProject, ProjectError, projectFileName, serializeProject, type Project,
+} from './project';
 import { toStl } from './stl';
 import { CELL, GRID, VoxelModel } from './voxels';
 import './style.css';
 
-interface PaletteColor {
-  id: string;
-  name: string;
-  hex: string;
-}
-
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const mm = (v: number) => `${v.toFixed(2).replace('.', ',')} mm`;
+
+function download(name: string, content: BlobPart, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 const TOOLS: Record<string, Tool> = { b: 'draw', e: 'erase', c: 'paint', i: 'pick' };
 
@@ -22,20 +29,43 @@ async function start() {
   const wasm = await Module({ locateFile: () => wasmUrl });
   wasm.setup();
 
-  const palette: PaletteColor[] = [
-    { id: 'white', name: 'Weiß', hex: '#f2f2ef' },
-    { id: 'black', name: 'Schwarz', hex: '#2b2b2d' },
-  ];
-  let baseColor = 'black';
-  const fit: Fit = { ...DEFAULT_FIT };
+  /** Alles außer den Voxeln; die liegen im Modell. */
+  let project: Omit<Project, 'voxels'> = newProject();
+  /** Gibt es Änderungen, die noch in keiner Datei stehen? */
+  let dirty = false;
   const model = new VoxelModel();
   const settings: EditorSettings = {
-    tool: 'draw', size: VOXEL_SIZES[0], color: 'white', mirror: false, layers: GRID[2],
+    tool: 'draw', size: VOXEL_SIZES[0], color: project.palette[0].id, mirror: false, layers: GRID[2],
   };
 
   const undo = $<HTMLButtonElement>('undo');
   const redo = $<HTMLButtonElement>('redo');
   const baseSelect = $<HTMLSelectElement>('base-color');
+
+  const nameInput = $<HTMLInputElement>('name');
+  const fullProject = (): Project => ({ ...project, voxels: [...model.entries()] });
+
+  const showMessage = (text: string) => {
+    $('message').textContent = text;
+    $('message').hidden = !text;
+  };
+  const showDirty = () => { $('dirty').hidden = !dirty; };
+
+  let backupTimer = 0;
+  const backup = () => {
+    clearTimeout(backupTimer);
+    backupTimer = 0;
+    $('backup-warning').hidden = storeBackup({ project: fullProject(), dirty });
+  };
+  /** Nach jeder Änderung am Projekt aufrufen. */
+  const changed = () => {
+    dirty = true;
+    showDirty();
+    clearTimeout(backupTimer);
+    backupTimer = window.setTimeout(backup, 300);
+  };
+  // Beim Schließen nicht auf den Timer warten.
+  window.addEventListener('pagehide', () => { if (backupTimer) backup(); });
 
   const updateStatus = () => {
     undo.disabled = !model.canUndo;
@@ -45,7 +75,7 @@ async function start() {
     $('count').textContent = `${count} Voxel à ${CELL} mm`;
     document.querySelectorAll<HTMLButtonElement>('[data-delete-color]').forEach((button) => {
       const id = button.dataset.deleteColor!;
-      const used = palette.length === 1 || id === baseColor || model.usesColor(id);
+      const used = project.palette.length === 1 || id === project.baseColor || model.usesColor(id);
       button.disabled = used;
       button.title = used
         ? 'Wird verwendet, auch in Schritten, die sich rückgängig machen lassen'
@@ -54,14 +84,17 @@ async function start() {
   };
 
   const editor = new Editor($('viewport'), model, settings, {
-    colorHex: (id) => palette.find((c) => c.id === id)!.hex,
-    baseColor: () => baseColor,
+    colorHex: (id) => project.palette.find((c) => c.id === id)!.hex,
+    baseColor: () => project.baseColor,
     onPick: (id) => {
       settings.color = id;
       renderPalette();
       setTool('draw');
     },
-    onChange: updateStatus,
+    onChange: () => {
+      updateStatus();
+      changed();
+    },
   });
 
   const setTool = (tool: Tool) => {
@@ -78,12 +111,12 @@ async function start() {
   };
 
   const renderBaseOptions = () => {
-    baseSelect.replaceChildren(...palette.map((c) => new Option(c.name, c.id)));
-    baseSelect.value = baseColor;
+    baseSelect.replaceChildren(...project.palette.map((c) => new Option(c.name, c.id)));
+    baseSelect.value = project.baseColor;
   };
 
   const renderPalette = () => {
-    $('palette').replaceChildren(...palette.map((color) => {
+    $('palette').replaceChildren(...project.palette.map((color) => {
       const row = document.createElement('div');
       row.className = 'color';
 
@@ -104,6 +137,7 @@ async function start() {
       hex.addEventListener('input', () => {
         color.hex = hex.value;
         editor.refresh();
+        changed();
       });
 
       const name = document.createElement('input');
@@ -114,6 +148,7 @@ async function start() {
         color.name = name.value.trim() || color.name;
         name.value = color.name;
         renderBaseOptions();
+        changed();
       });
 
       const remove = document.createElement('button');
@@ -121,9 +156,10 @@ async function start() {
       remove.ariaLabel = `${color.name} löschen`;
       remove.dataset.deleteColor = color.id;
       remove.addEventListener('click', () => {
-        palette.splice(palette.indexOf(color), 1);
-        if (settings.color === color.id) settings.color = palette[0].id;
+        project.palette.splice(project.palette.indexOf(color), 1);
+        if (settings.color === color.id) settings.color = project.palette[0].id;
         renderPalette();
+        changed();
       });
 
       row.append(radio, hex, name, remove);
@@ -135,9 +171,11 @@ async function start() {
 
   const step = (action: 'undo' | 'redo') => {
     if (editor.busy) return;
+    if (!(action === 'undo' ? model.canUndo : model.canRedo)) return;
     model[action]();
     editor.refresh();
     updateStatus();
+    changed();
   };
 
   document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
@@ -148,15 +186,17 @@ async function start() {
   redo.addEventListener('click', () => step('redo'));
 
   $('add-color').addEventListener('click', () => {
-    const color = { id: crypto.randomUUID(), name: `Farbe ${palette.length + 1}`, hex: '#d9483b' };
-    palette.push(color);
+    const color = { id: crypto.randomUUID(), name: `Farbe ${project.palette.length + 1}`, hex: '#d9483b' };
+    project.palette.push(color);
     settings.color = color.id;
     renderPalette();
+    changed();
   });
   baseSelect.addEventListener('change', () => {
-    baseColor = baseSelect.value;
+    project.baseColor = baseSelect.value;
     editor.refresh();
     updateStatus();
+    changed();
   });
 
   $<HTMLInputElement>('mirror').addEventListener('change', (event) => {
@@ -168,8 +208,7 @@ async function start() {
     $('layers-value').textContent =
       settings.layers === GRID[2] ? 'alle' : `bis ${settings.layers * CELL} mm`;
   };
-  layers.max = layers.value = String(GRID[2]);
-  showLayers();
+  layers.max = String(GRID[2]);
   layers.addEventListener('input', () => {
     settings.layers = layers.valueAsNumber;
     showLayers();
@@ -177,9 +216,16 @@ async function start() {
   });
 
   window.addEventListener('keydown', (event) => {
+    if (dialog.open) return;
+    const key = event.key.toLowerCase();
+    if ((event.metaKey || event.ctrlKey) && (key === 's' || key === 'o')) {
+      event.preventDefault();
+      if (key === 's') save();
+      else void open();
+      return;
+    }
     const target = event.target as HTMLElement;
     if (target.matches('input[type=text], select')) return;
-    const key = event.key.toLowerCase();
     if (event.metaKey || event.ctrlKey) {
       if (key !== 'z') return;
       event.preventDefault();
@@ -192,42 +238,110 @@ async function start() {
     if (size) setSize(size);
   });
 
-  const updateBase = () => editor.setBaseMesh(buildBase(wasm, fit));
+  const updateBase = () => editor.setBaseMesh(buildBase(wasm, project.fit));
   const bindFit = (key: keyof Fit, onChange: () => void) => {
     const input = $<HTMLInputElement>(`fit-${key}`);
-    const show = () => { $(`fit-${key}-value`).textContent = mm(fit[key]); };
-    input.value = String(fit[key]);
-    show();
+    const show = () => { $(`fit-${key}-value`).textContent = mm(project.fit[key]); };
+    input.max = String(FIT_MAX[key]);
     input.addEventListener('input', () => {
-      fit[key] = input.valueAsNumber;
+      project.fit[key] = input.valueAsNumber;
       show();
       onChange();
+      changed();
     });
+    return () => {
+      input.value = String(project.fit[key]);
+      show();
+    };
   };
-  bindFit('stem', updateBase);
-  bindFit('peg', () => {});
+  const showFit = [bindFit('stem', updateBase), bindFit('peg', () => {})];
 
   const exports: Record<string, () => TriMesh> = {
-    'sockel': () => buildBase(wasm, fit),
+    'sockel': () => buildBase(wasm, project.fit),
     'test-kreuz': () => buildStemTest(wasm),
-    'test-zapfen': () => buildPegTest(wasm, fit),
+    'test-zapfen': () => buildPegTest(wasm, project.fit),
   };
   document.querySelectorAll<HTMLButtonElement>('[data-export]').forEach((button) =>
     button.addEventListener('click', () => {
       const name = button.dataset.export!;
-      const url = URL.createObjectURL(new Blob([toStl(exports[name]())], { type: 'model/stl' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${name}.stl`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      download(`${name}.stl`, toStl(exports[name]()), 'model/stl');
     }));
 
-  updateBase();
-  renderPalette();
+  const applyProject = ({ voxels, ...rest }: Project, isDirty: boolean) => {
+    project = rest;
+    model.load(voxels);
+    dirty = isDirty;
+    nameInput.value = project.name;
+    settings.color = project.palette[0].id;
+    settings.layers = GRID[2];
+    layers.value = String(GRID[2]);
+    showLayers();
+    showFit.forEach((show) => show());
+    updateBase();
+    renderPalette();
+    showDirty();
+    showMessage('');
+    editor.refresh();
+  };
+
+  const dialog = $<HTMLDialogElement>('discard');
+  /** Fragt nur nach, wenn sonst Änderungen verloren gingen. */
+  const mayDiscard = () => new Promise<boolean>((resolve) => {
+    if (!dirty) {
+      resolve(true);
+      return;
+    }
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'discard'), { once: true });
+    dialog.showModal();
+  });
+
+  const save = () => {
+    if (editor.busy) return;
+    download(projectFileName(project.name), serializeProject(fullProject()), 'application/json');
+    dirty = false;
+    showDirty();
+    showMessage('');
+    backup();
+  };
+
+  const fileInput = $<HTMLInputElement>('file');
+  const open = async () => {
+    if (editor.busy || !(await mayDiscard())) return;
+    // Leeren, damit sich dieselbe Datei erneut laden lässt.
+    fileInput.value = '';
+    fileInput.click();
+  };
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      applyProject(parseProject(await file.text()), false);
+      backup();
+    } catch (error) {
+      if (!(error instanceof ProjectError)) console.error(error);
+      showMessage(error instanceof ProjectError
+        ? error.message : 'Die Datei konnte nicht gelesen werden.');
+    }
+  });
+
+  $('save').addEventListener('click', save);
+  $('open').addEventListener('click', () => void open());
+  $('new').addEventListener('click', async () => {
+    if (editor.busy || !(await mayDiscard())) return;
+    applyProject(newProject(), false);
+    backup();
+  });
+  nameInput.addEventListener('input', () => {
+    project.name = nameInput.value.trim() || 'Neue Figur';
+    changed();
+  });
+  nameInput.addEventListener('change', () => { nameInput.value = project.name; });
+
   setTool('draw');
   setSize(VOXEL_SIZES[0]);
-  editor.refresh();
+  const stored = loadBackup();
+  applyProject(stored?.project ?? newProject(), stored?.dirty ?? false);
 }
 
 start().catch((error) => {

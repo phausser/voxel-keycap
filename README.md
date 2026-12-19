@@ -6,19 +6,21 @@ Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft im Browser, ohne Insta
 
 **[Editor öffnen](https://phausser.github.io/voxel-keycap/)**
 
-> In Entwicklung: Figuren lassen sich bauen, aber noch nicht speichern oder exportieren. Als STL gibt es bisher den Sockel und zwei Testteile. Nächste Schritte stehen in [PLAN.md](PLAN.md).
+> In Entwicklung: Figuren lassen sich bauen, speichern und laden, aber noch nicht als STL exportieren. Als STL gibt es bisher den Sockel und zwei Testteile. Nächste Schritte stehen in [PLAN.md](PLAN.md).
 
 ## Kurzanleitung
 
 1. Farbe und Voxelgröße (2 oder 4 mm) wählen.
 2. Auf den Sockel oder einen Voxel klicken, um Voxel anzusetzen. Ziehen zeichnet weiter.
 3. Für Augen, Ohren und Beine „Links/rechts spiegeln“ einschalten.
+4. Mit „Speichern“ das Projekt als Datei sichern. Der Browser merkt sich den letzten Stand zusätzlich, das ersetzt aber keine Datei.
 
 | Aktion | Bedienung |
 |---|---|
 | Zeichnen / Löschen / Einfärben / Pipette | `B` / `E` / `C` / `I` |
 | Voxelgröße 2 mm / 4 mm | `1` / `2` |
 | Rückgängig / Wiederholen | `Cmd/Ctrl+Z` / `Shift+Cmd/Ctrl+Z` |
+| Speichern / Laden | `Cmd/Ctrl+S` / `Cmd/Ctrl+O` |
 | Ansicht drehen | Rechte Maustaste oder im leeren Bereich ziehen |
 | Zoomen | Mausrad |
 

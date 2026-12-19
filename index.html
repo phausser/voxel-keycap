@@ -11,6 +11,19 @@
     <h1>Voxel Keycap</h1>
 
     <section>
+      <label><span>Name</span><input id="name" type="text" maxlength="80" autocomplete="off"></label>
+      <div class="buttons three">
+        <button id="new">Neu</button>
+        <button id="open" title="Cmd/Ctrl+O">Laden</button>
+        <button id="save" title="Cmd/Ctrl+S">Speichern</button>
+      </div>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <small id="dirty" hidden>Änderungen noch nicht als Datei gespeichert</small>
+      <p id="message" class="warning" role="alert" hidden></p>
+      <p id="backup-warning" class="warning" hidden>Der Browser kann keine automatische Sicherung anlegen. Bitte regelmäßig speichern.</p>
+    </section>
+
+    <section>
       <div class="buttons two">
         <button data-tool="draw" title="Taste B">Zeichnen</button>
         <button data-tool="erase" title="Taste E">Löschen</button>
@@ -44,16 +57,16 @@
     </label>
 
     <p id="count">Lädt …</p>
-    <p id="warning" hidden>Die Figur ragt über den Tastenabstand von 19,05 mm hinaus und kann an Nachbartasten stoßen.</p>
+    <p id="warning" class="warning" hidden>Die Figur ragt über den Tastenabstand von 19,05 mm hinaus und kann an Nachbartasten stoßen.</p>
 
     <details>
       <summary>Sockel und Testdrucke</summary>
       <label><span>Spiel am Kreuz <output id="fit-stem-value"></output></span>
-        <input id="fit-stem" type="range" min="0" max="0.2" step="0.01" autocomplete="off">
+        <input id="fit-stem" type="range" min="0" step="0.01" autocomplete="off">
         <small>Pro Seite. Wirkt auf den Sockel.</small>
       </label>
       <label><span>Spiel am Zapfen <output id="fit-peg-value"></output></span>
-        <input id="fit-peg" type="range" min="0" max="0.3" step="0.01" autocomplete="off">
+        <input id="fit-peg" type="range" min="0" step="0.01" autocomplete="off">
         <small>Pro Seite. Wirkt auf den Zapfen-Test.</small>
       </label>
       <button data-export="sockel">Sockel als STL</button>
@@ -65,6 +78,16 @@
     <small>Ansicht drehen: rechte Maustaste oder im leeren Bereich ziehen. Zoomen: Mausrad.</small>
   </aside>
   <main id="viewport"></main>
+  <dialog id="discard" aria-labelledby="discard-title">
+    <form method="dialog">
+      <h2 id="discard-title">Änderungen verwerfen?</h2>
+      <p>Die aktuelle Figur enthält Änderungen, die noch nicht als Datei gespeichert sind.</p>
+      <div class="buttons two">
+        <button value="cancel" autofocus>Abbrechen</button>
+        <button value="discard">Verwerfen</button>
+      </div>
+    </form>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

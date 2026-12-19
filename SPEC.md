@@ -65,7 +65,7 @@ Die Kreuzmaße sind noch nicht an einem echten Schalter geprüft.
 | Palette | Farben anlegen, benennen, ändern. Löschen nur, wenn unbenutzt. |
 | Kamera | Rechte Maustaste oder Ziehen im leeren Bereich dreht, Mausrad zoomt, mittlere Taste verschiebt. |
 
-Tastatur: `B` Zeichnen, `E` Löschen, `C` Einfärben, `I` Pipette, `1`/`2` Voxelgröße, `Cmd/Ctrl+Z` Undo, `Shift+Cmd/Ctrl+Z` Redo.
+Tastatur: `B` Zeichnen, `E` Löschen, `C` Einfärben, `I` Pipette, `1`/`2` Voxelgröße, `Cmd/Ctrl+Z` Undo, `Shift+Cmd/Ctrl+Z` Redo, `Cmd/Ctrl+S` Speichern, `Cmd/Ctrl+O` Laden.
 
 ## 6. Teile
 
@@ -121,8 +121,11 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus�
 ```
 
 - Voxel sind `[x, y, z, Farb-ID]`, Indizes ab 0, gezählt von der Ecke mit den kleinsten Koordinaten.
+- `voxelSize` ist die Größe des Basisvoxels, nicht die Pinselgröße. Version 1 kennt nur 2.
 - Ungültige oder neuere Dateien werden mit verständlicher Meldung abgelehnt. Das offene Projekt bleibt dabei erhalten.
 - Vor dem Laden oder Neuanlegen wird bei ungespeicherten Änderungen gefragt.
+- Die automatische Sicherung läuft nach jeder Änderung und wird beim Start wiederhergestellt. Sie ersetzt keine Datei. Es gibt eine pro Browser; bei mehreren offenen Tabs gilt die letzte Änderung.
+- Laden leert den Undo-Verlauf.
 
 ### Export
 - ZIP mit einer binären STL pro Teil, 1 Einheit = 1 mm. Namen: `00_sockel_schwarz.stl`, `01_weiss.stl`, fortlaufend in Montagereihenfolge.

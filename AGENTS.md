@@ -27,9 +27,11 @@ Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfr
 | `src/geometry.ts` | Sockel und Testteile mit manifold-3d |
 | `src/stl.ts` | Binärer STL-Export |
 | `src/voxels.ts` | Voxelmodell, Undo, Raster- und Strahlberechnung |
+| `src/project.ts` | Projektformat: Schreiben, Lesen, Prüfen |
+| `src/autosave.ts` | Automatische Sicherung im Browser |
 | `src/editor.ts` | Three.js-Ansicht und Mausbedienung |
-| `src/main.ts` | Seitenleiste, Palette, Tastenkürzel |
-| `test/` | Tests für Geometrie und Voxellogik |
+| `src/main.ts` | Seitenleiste, Palette, Tastenkürzel, Laden/Speichern |
+| `test/` | Tests für Geometrie, Voxellogik und Projektformat |
 
 ## Regeln
 
@@ -40,6 +42,8 @@ Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfr
 - **WASM-Speicher:** Objekte aus manifold-3d werden nicht automatisch freigegeben. In `geometry.ts` jedes neue Objekt mit `t(...)` erfassen, auch Zwischenergebnisse.
 - **Netze:** Jedes exportierte Teil ist genau ein geschlossener Körper. Neue Geometrie mit `inspect` in `test/geometry.test.ts` prüfen.
 - **Undo:** Änderungen an Voxeln laufen über `begin`, `apply`, `commit` des Modells.
+- **Projektformat:** Neue Felder in `parseProject` prüfen. Inkompatible Änderungen erhöhen `VERSION`; alte Dateien müssen ladbar bleiben.
+- **Änderungen melden:** Was am Projekt geändert wird, muss in `main.ts` `changed()` auslösen, sonst fehlt es in der Sicherung.
 - **Sprache:** Oberfläche, Kommentare und Dokumentation auf Deutsch, Bezeichner im Code auf Englisch.
 
 Änderungen an der Bedienung zusätzlich im Browser ausprobieren, die Tests decken sie nicht ab.

@@ -37,5 +37,8 @@ export interface Fit {
 
 export const DEFAULT_FIT: Fit = { stem: 0.08, peg: 0.15 };
 
+/** Größtes einstellbares Spiel. */
+export const FIT_MAX: Fit = { stem: 0.2, peg: 0.3 };
+
 /** Spielwerte im Teststreifen, erkennbar an 1 bis 5 Kerben. */
 export const STEM_TEST_VALUES = [0.04, 0.08, 0.12, 0.16, 0.2] as const;

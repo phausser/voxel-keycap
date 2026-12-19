@@ -9,7 +9,7 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 - [x] STL-Ausgabe, Tests auf Maße und geschlossene Körper
 - [x] Testteile für Kreuz und Zapfen
 - [x] CI, Veröffentlichung auf GitHub Pages, Dependabot
-- [ ] Export-Knopf im Browser prüfen, Zapfen-Test ansehen
+- [x] Export-Knöpfe im Browser prüfen
 - [ ] **Pat:** Testteile drucken, an Schalter und Sockel probieren
 - [ ] Ermittelte Werte als Standard in `src/params.ts` eintragen
 
@@ -30,9 +30,9 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 
 ## Schritt 3: Laden und Speichern
 
-- [ ] Projektformat mit Prüfung beim Laden (`src/project.ts`)
-- [ ] Speichern, Laden, Neu, Nachfrage bei ungespeicherten Änderungen
-- [ ] Automatische Sicherung im Browser
+- [x] Projektformat mit Prüfung beim Laden (`src/project.ts`)
+- [x] Speichern, Laden, Neu, Nachfrage bei ungespeicherten Änderungen
+- [x] Automatische Sicherung im Browser
 
 **Tests:** Speichern und Laden ergibt dasselbe Projekt; defekte und neuere Dateien werden abgelehnt.
 **Fertig, wenn:** ein Projekt Neustart und Dateiaustausch übersteht.

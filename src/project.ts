@@ -1,0 +1,124 @@
+import { DEFAULT_FIT, FIT_MAX, type Fit } from './params';
+import { CELL, indexOf, inGrid, type Vec3 } from './voxels';
+
+export interface PaletteColor {
+  id: string;
+  name: string;
+  hex: string;
+}
+
+export interface Project {
+  name: string;
+  palette: PaletteColor[];
+  baseColor: string;
+  fit: Fit;
+  voxels: [Vec3, string][];
+}
+
+const FORMAT = 'voxel-keycap';
+const VERSION = 1;
+const BASE_TYPE = '1u-mx';
+
+/** Fehler mit einer Meldung, die direkt angezeigt werden kann. */
+export class ProjectError extends Error {}
+
+export function newProject(): Project {
+  return {
+    name: 'Neue Figur',
+    palette: [
+      { id: 'white', name: 'Weiß', hex: '#f2f2ef' },
+      { id: 'black', name: 'Schwarz', hex: '#2b2b2d' },
+    ],
+    baseColor: 'black',
+    fit: { ...DEFAULT_FIT },
+    voxels: [],
+  };
+}
+
+export function serializeProject(p: Project): string {
+  return JSON.stringify({
+    format: FORMAT,
+    version: VERSION,
+    name: p.name,
+    voxelSize: CELL,
+    base: { type: BASE_TYPE, color: p.baseColor },
+    fit: p.fit,
+    palette: p.palette.map(({ id, name, hex }) => ({ id, name, hex })),
+    voxels: p.voxels.map(([cell, color]) => [...cell, color]),
+  });
+}
+
+type Json = Record<string, unknown>;
+
+function check(ok: boolean, what: string): asserts ok {
+  if (!ok) throw new ProjectError(`Die Datei ist beschädigt: ${what}.`);
+}
+
+const isObject = (v: unknown): v is Json =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+
+/** Liest und prüft eine Projektdatei vollständig. Wirft ProjectError, wenn etwas nicht stimmt. */
+export function parseProject(text: string): Project {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new ProjectError('Die Datei ist kein gültiges Keycap-Projekt.');
+  }
+  if (!isObject(data) || data.format !== FORMAT) {
+    throw new ProjectError('Die Datei ist kein Keycap-Projekt.');
+  }
+  const { version, name, voxelSize, base, fit, palette, voxels } = data;
+  check(Number.isInteger(version) && (version as number) >= 1, 'Versionsnummer ungültig');
+  if ((version as number) > VERSION) {
+    throw new ProjectError('Die Datei stammt aus einer neueren Version des Editors.');
+  }
+  check(isText(name), 'Name fehlt');
+  check(voxelSize === CELL, 'Voxelgröße nicht unterstützt');
+
+  check(Array.isArray(palette) && palette.length > 0, 'Farbpalette fehlt');
+  const ids = new Set<string>();
+  const colors = palette.map((c: unknown): PaletteColor => {
+    check(isObject(c) && isText(c.id) && isText(c.name), 'Farbe unvollständig');
+    check(typeof c.hex === 'string' && /^#[0-9a-f]{6}$/i.test(c.hex), 'Farbwert ungültig');
+    check(!ids.has(c.id), 'Farbe doppelt vorhanden');
+    ids.add(c.id);
+    return { id: c.id, name: c.name, hex: c.hex.toLowerCase() };
+  });
+
+  check(isObject(base) && base.type === BASE_TYPE, 'Sockel nicht unterstützt');
+  check(typeof base.color === 'string' && ids.has(base.color), 'Sockelfarbe unbekannt');
+
+  check(isObject(fit), 'Passung fehlt');
+  const fitValue = (key: keyof Fit): number => {
+    const v = fit[key];
+    check(typeof v === 'number' && v >= 0 && v <= FIT_MAX[key], 'Passung ungültig');
+    return v;
+  };
+
+  check(Array.isArray(voxels), 'Voxel fehlen');
+  const used = new Set<number>();
+  return {
+    name,
+    palette: colors,
+    baseColor: base.color,
+    fit: { stem: fitValue('stem'), peg: fitValue('peg') },
+    voxels: voxels.map((v: unknown): [Vec3, string] => {
+      check(Array.isArray(v) && v.length === 4, 'Voxel ungültig');
+      const cell = v.slice(0, 3) as Vec3;
+      const color: unknown = v[3];
+      check(cell.every(Number.isInteger) && inGrid(cell), 'Voxel außerhalb des Arbeitsraums');
+      check(typeof color === 'string' && ids.has(color), 'Voxelfarbe unbekannt');
+      check(!used.has(indexOf(cell)), 'Voxel doppelt vorhanden');
+      used.add(indexOf(cell));
+      return [cell, color];
+    }),
+  };
+}
+
+/** Dateiname ohne Zeichen, die auf macOS, Windows oder Linux Probleme machen. */
+export function projectFileName(name: string): string {
+  const safe = name.replace(/[\p{Cc}/\\:*?"<>|]+/gu, '-').replace(/^[\s.-]+|[\s.-]+$/g, '');
+  return `${safe || 'keycap'}.keycap.json`;
+}
