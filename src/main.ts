@@ -6,7 +6,7 @@ import { Editor, type EditorSettings, type Tool } from './editor';
 import { buildArchive } from './export';
 import { buildBase, buildParts, buildPegTest, buildStemTest, type TriMesh } from './geometry';
 import { analyze, type Analysis, type Issue, type Part } from './parts';
-import { FIT_MAX, VOXEL_SIZES, type Fit } from './params';
+import { baseDims, FIT_MAX, VOXEL_SIZES, type BaseForm, type BaseHeight, type Fit } from './params';
 import {
   newProject, parseProject, ProjectError, projectFileName, safeFileName, serializeProject,
   type Project,
@@ -54,6 +54,9 @@ async function start() {
   const undo = $<HTMLButtonElement>('undo');
   const redo = $<HTMLButtonElement>('redo');
   const baseSelect = $<HTMLSelectElement>('base-color');
+  const formSelect = $<HTMLSelectElement>('base-form');
+  const heightSelect = $<HTMLSelectElement>('base-height');
+  const dims = () => baseDims(project.baseShape);
 
   const nameInput = $<HTMLInputElement>('name');
   const fullProject = (): Project => ({ ...project, voxels: [...model.entries()] });
@@ -150,7 +153,7 @@ async function start() {
     $('explode-value').textContent = amount ? `${explode.value} %` : 'aus';
     if ((amount > 0) !== exploded) {
       exploded = amount > 0;
-      const meshes = exploded ? buildParts(wasm, assembly.steps, project.fit) : [];
+      const meshes = exploded ? buildParts(wasm, assembly.steps, project.fit, dims()) : [];
       editor.setExploded(meshes.map((mesh, i) => {
         const { part, offset } = assembly.steps[i];
         return {
@@ -171,10 +174,10 @@ async function start() {
 
   /** Nach jeder Änderung an den Voxeln aufrufen. */
   const updateParts = () => {
-    analysis = analyze(model.entries());
+    analysis = analyze(model.entries(), dims());
     assembly = { steps: [], jammed: [] };
     if (!analysis.issues.length) {
-      assembly = planAssembly(analysis.parts);
+      assembly = planAssembly(analysis.parts, dims());
       const { steps, jammed } = assembly;
       // Teileliste und Dateien laufen in Montagereihenfolge.
       analysis.parts = [...steps.map((s) => s.part), ...jammed];
@@ -361,7 +364,17 @@ async function start() {
     if (size) setSize(size);
   });
 
-  const updateBase = () => editor.setBaseMesh(buildBase(wasm, project.fit));
+  const updateBase = () => editor.setBase(buildBase(wasm, project.fit, dims()), dims());
+  const changeShape = () => {
+    project.baseShape = {
+      form: formSelect.value as BaseForm, height: heightSelect.value as BaseHeight,
+    };
+    updateBase();
+    updateParts();
+    changed();
+  };
+  formSelect.addEventListener('change', changeShape);
+  heightSelect.addEventListener('change', changeShape);
   const bindFit = (key: keyof Fit, onChange: () => void) => {
     const input = $<HTMLInputElement>(`fit-${key}`);
     const show = () => { $(`fit-${key}-value`).textContent = mm(project.fit[key]); };
@@ -380,9 +393,9 @@ async function start() {
   const showFit = [bindFit('stem', updateBase), bindFit('peg', closeExploded)];
 
   const exports: Record<string, () => TriMesh> = {
-    'sockel': () => buildBase(wasm, project.fit),
+    'sockel': () => buildBase(wasm, project.fit, dims()),
     'test-kreuz': () => buildStemTest(wasm),
-    'test-zapfen': () => buildPegTest(wasm, project.fit),
+    'test-zapfen': () => buildPegTest(wasm, project.fit, dims()),
   };
   document.querySelectorAll<HTMLButtonElement>('[data-export]').forEach((button) =>
     button.addEventListener('click', () => {
@@ -392,11 +405,15 @@ async function start() {
 
   $('export-all').addEventListener('click', () => {
     if (editor.busy) return;
-    const base = { mesh: buildBase(wasm, project.fit), color: project.baseColor };
+    const base = {
+      mesh: buildBase(wasm, project.fit, dims()),
+      color: project.baseColor,
+      shape: project.baseShape,
+    };
     download(`${safeFileName(project.name)}.zip`,
       buildArchive(
         project.name, base, assembly.steps,
-        buildParts(wasm, assembly.steps, project.fit), project.palette,
+        buildParts(wasm, assembly.steps, project.fit, dims()), project.palette,
       ), 'application/zip');
   });
 
@@ -405,6 +422,8 @@ async function start() {
     model.load(voxels);
     dirty = isDirty;
     nameInput.value = project.name;
+    formSelect.value = project.baseShape.form;
+    heightSelect.value = project.baseShape.height;
     settings.color = project.palette[0].id;
     settings.layers = GRID[2];
     layers.value = String(GRID[2]);

@@ -1,6 +1,8 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { axisOf, type Step } from './assembly';
-import { BASE, JOINT, STEM_TEST_VALUES, VOXEL_SIZES, type Fit } from './params';
+import {
+  BASE, JOINT, STEM_TEST_VALUES, TOP_SIZES, VOXEL_SIZES, type BaseDims, type Fit,
+} from './params';
 import { meshPart } from './parts';
 import { CELL, ORIGIN, type Vec3 } from './voxels';
 
@@ -57,9 +59,10 @@ function crossCutter(m: ManifoldToplevel, t: Track, clearance: number): Manifold
   ]));
 }
 
-export function buildBase(m: ManifoldToplevel, fit: Fit): TriMesh {
+/** Sockel in druckfertiger Lage, Unterseite auf z = 0. */
+export function buildBase(m: ManifoldToplevel, fit: Fit, dims: BaseDims): TriMesh {
   return toMesh((t) => {
-    const B = BASE;
+    const B = { ...BASE, ...dims };
     const outer = taperedBlock(m, t, B.bottomSize, B.topSize, B.bottomRadius, B.height);
 
     const sizeAt = (z: number) =>
@@ -110,14 +113,14 @@ export function buildStemTest(m: ManifoldToplevel): TriMesh {
 }
 
 /** Platte mit zwei Zapfen für die Stecklöcher. Liegt druckfertig mit den Zapfen nach oben. */
-export function buildPegTest(m: ManifoldToplevel, fit: Fit): TriMesh {
+export function buildPegTest(m: ManifoldToplevel, fit: Fit, base: BaseDims): TriMesh {
   return toMesh((t) => {
     const thickness = VOXEL_SIZES[0];
     const r = BASE.pegHoleDiameter / 2 - fit.peg;
-    const plate = t(t(m.Manifold.cube([BASE.topSize, BASE.topSize, thickness], true))
+    const plate = t(t(m.Manifold.cube([TOP_SIZES.tapered, TOP_SIZES.tapered, thickness], true))
       .translate(0, 0, thickness / 2));
     const pegs = [-1, 1].map((side) =>
-      t(t(m.Manifold.cylinder(BASE.pegLength + EPS, r, r, CIRCLE))
+      t(t(m.Manifold.cylinder(base.pegLength + EPS, r, r, CIRCLE))
         .translate(side * BASE.pegOffset, 0, thickness - EPS)));
     return t(m.Manifold.union([plate, ...pegs]));
   });
@@ -141,6 +144,7 @@ function pin(
  */
 function sideClearance(
   m: ManifoldToplevel, t: Track, { part, out }: Step, earlier: readonly Step[], gap: number,
+  base: BaseDims,
 ): Manifold[] {
   if (gap <= 0) return [];
   const axis = axisOf(out);
@@ -173,9 +177,9 @@ function sideClearance(
   });
   if (axis !== 2) {
     // Seitlich eingeschobene Teile gleiten über die Sockeloberseite.
-    const half = BASE.topSize / 2;
-    const min: Vec3 = [-half - gap, -half - gap, 0];
-    const max: Vec3 = [half + gap, half + gap, BASE.height + gap];
+    const half = base.topSize / 2;
+    const min: Vec3 = [-half - gap, -half - gap, -1];
+    const max: Vec3 = [half + gap, half + gap, gap];
     min[axis] = sign > 0 ? -FAR : -half;
     max[axis] = sign > 0 ? half : FAR;
     cuts.push(box(min, max));
@@ -184,17 +188,19 @@ function sideClearance(
 }
 
 /** Alle Teile mit Zapfen, Löchern und Spiel, an ihrem Platz in der Figur. */
-export function buildParts(m: ManifoldToplevel, steps: readonly Step[], fit: Fit): TriMesh[] {
+export function buildParts(
+  m: ManifoldToplevel, steps: readonly Step[], fit: Fit, base: BaseDims,
+): TriMesh[] {
   return steps.map((step, i) => toMesh((t) => {
     const raw = meshPart(step.part);
     const voxels = t(new m.Manifold(new m.Mesh({
       numProp: 3, vertProperties: raw.positions, triVerts: raw.indices,
     })));
-    const gaps = sideClearance(m, t, step, steps.slice(0, i), fit.peg);
+    const gaps = sideClearance(m, t, step, steps.slice(0, i), fit.peg, base);
     const body = gaps.length ? t(voxels.subtract(t(m.Manifold.union(gaps)))) : voxels;
     const pegs = step.pegs.map(({ center, host }) => {
       const [diameter, length] = host
-        ? [JOINT.holeDiameter, JOINT.pegLength] : [BASE.pegHoleDiameter, BASE.pegLength];
+        ? [JOINT.holeDiameter, JOINT.pegLength] : [BASE.pegHoleDiameter, base.pegLength];
       return pin(m, t, center, step.out, -length, CELL / 2, diameter / 2 - fit.peg);
     });
     const holes = steps.flatMap((other) => other.pegs

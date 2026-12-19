@@ -28,7 +28,7 @@ Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft im Browser, ohne Insta
 
 ## Drucken
 
-Der Sockel ist 1u groß (18 × 18 mm) und für Schalter mit MX-Kreuz gedacht. Die Passung ist noch nicht durch Testdrucke bestätigt. Deshalb zuerst unter „Sockel und Testdrucke“:
+Der Sockel ist 1u groß (18 × 18 mm) und für Schalter mit MX-Kreuz gedacht. Unter „Sockel“ stehen konisch oder gerade sowie normal (9,5 mm) oder flach (6,5 mm) zur Wahl. Die Passung ist noch nicht durch Testdrucke bestätigt. Deshalb zuerst unter „Passung und Testdrucke“:
 
 1. **Kreuz-Test** drucken und vorsichtig an einem losen Schalter probieren, beginnend bei 5 Kerben (lockerste Passung).
 2. Den passenden Wert bei „Spiel am Kreuz“ einstellen und den **Sockel** exportieren.

@@ -2,11 +2,14 @@ import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, test } from 'vitest';
 import { buildArchive, slug } from '../src/export';
 import { planAssembly } from '../src/assembly';
-import { analyze, layDown, meshPart } from '../src/parts';
+import { baseDims, DEFAULT_SHAPE } from '../src/params';
+import { analyze as analyzeOn, layDown, meshPart } from '../src/parts';
 import { newProject } from '../src/project';
 import { CELL, type Vec3 } from '../src/voxels';
 import { inspect } from './inspect';
 
+const dims = baseDims(DEFAULT_SHAPE);
+const analyze = (entries: [Vec3, string][], base = dims) => analyzeOn(entries, base);
 const flat = (part: Parameters<typeof meshPart>[0]) => layDown(meshPart(part), [0, 0, -1]);
 
 const white = (...cells: Vec3[]) => cells.map((c): [Vec3, string] => [c, 'white']);
@@ -65,6 +68,15 @@ describe('Fehler', () => {
     expect(kinds(white([2, 2, 0], [7, 7, 0]))).toEqual([]);
   });
 
+  test('gerader Sockel trägt 8 × 8 Voxel, der Rand zählt nicht als Auflage', () => {
+    const straight = baseDims({ form: 'straight', height: 'low' });
+    const issues = (...cells: Vec3[]) => analyze(white(...cells), straight).issues;
+    expect(issues([1, 1, 0])).toEqual([]);
+    expect(issues([8, 8, 0])).toEqual([]);
+    expect(issues([0, 4, 0])).toHaveLength(1);
+    expect(issues([9, 4, 0])).toHaveLength(1);
+  });
+
   test('über ein anderes Teil verbunden schwebt nicht', () => {
     expect(kinds([...white([4, 4, 0]), ...black([4, 4, 1]), ...white([4, 4, 2])])).toEqual([]);
   });
@@ -115,12 +127,13 @@ describe('Netz', () => {
 
 test('ZIP enthält Sockel, eine STL pro Teil und die Anleitung', () => {
   const { parts } = analyze([...white([4, 4, 0]), ...black([4, 4, 1], [4, 4, 2])]);
-  const base = { mesh: meshPart(parts[0]), color: 'black' };
-  const { steps } = planAssembly(parts);
+  const base = { mesh: meshPart(parts[0]), color: 'black', shape: DEFAULT_SHAPE };
+  const { steps } = planAssembly(parts, dims);
   const meshes = steps.map((s) => meshPart(s.part));
   const files = unzipSync(buildArchive('Hund', base, steps, meshes, newProject().palette));
   expect(Object.keys(files)).toEqual(
     ['00_sockel_schwarz.stl', '01_weiss.stl', '02_schwarz.stl', 'montage.txt']);
+  expect(strFromU8(files['montage.txt'])).toContain('Sockel konisch, normal hoch, Schwarz');
   expect(strFromU8(files['montage.txt'])).toContain('2. 02_schwarz.stl: Schwarz, von oben einsetzen, KLEBEN');
   expect(files['01_weiss.stl'].byteLength).toBe(84 + 12 * 50);
 });

@@ -38,8 +38,8 @@ Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfr
 
 ## Regeln
 
-- **Einheiten:** Millimeter, Z nach oben, Ursprung in der Mitte der Sockelunterseite. Nie skalieren, exportiert wird immer 100 %.
-- **Sockel:** Für Benutzer unveränderlich bis auf Farbe und Passung. Maße nur in `src/params.ts` ändern.
+- **Einheiten:** Millimeter, Z nach oben, z = 0 ist die Mitte der Sockeloberseite. Nur `buildBase` und exportierte Teile stehen mit der Unterseite auf z = 0. Nie skalieren, exportiert wird immer 100 %.
+- **Sockel:** Für Benutzer unveränderlich bis auf Farbe, Form, Höhe und Passung. Maße nur in `src/params.ts` ändern; was von Form oder Höhe abhängt, über `baseDims` beziehen.
 - **Raster:** Basisvoxel 2 mm. 4 mm ist nur eine Pinselgröße und wird nicht gespeichert.
 - **Trennung:** Voxel-, Teile- und Stecklogik bleibt frei von Three.js und DOM und bekommt Tests.
 - **WASM-Speicher:** Objekte aus manifold-3d werden nicht automatisch freigegeben. In `geometry.ts` jedes neue Objekt mit `t(...)` erfassen, auch Zwischenergebnisse.

@@ -1,15 +1,11 @@
-import { BASE } from './params';
-
 export type Vec3 = [number, number, number];
 
 /** Kantenlänge eines Basisvoxels in mm. */
 export const CELL = 2;
 /** Arbeitsraum in Basisvoxeln. */
 export const GRID: Readonly<Vec3> = [10, 10, 16];
-/** Lage der Ecke von Zelle 0,0,0 in mm. */
-export const ORIGIN: Readonly<Vec3> = [
-  (-GRID[0] * CELL) / 2, (-GRID[1] * CELL) / 2, BASE.height,
-];
+/** Lage der Ecke von Zelle 0,0,0 in mm. z = 0 ist die Oberseite des Sockels. */
+export const ORIGIN: Readonly<Vec3> = [(-GRID[0] * CELL) / 2, (-GRID[1] * CELL) / 2, 0];
 /** Abstand zweier Tastenmitten in mm. */
 export const KEY_PITCH = 19.05;
 

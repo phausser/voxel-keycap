@@ -26,43 +26,40 @@ Ein Editor für Tastatur-Keycaps mit Voxelfiguren. Auf einem festen Sockel baut 
 
 ## 3. Sockel
 
-Koordinaten: Ursprung in der Mitte der Unterseite, Z nach oben. Werte liegen in `src/params.ts`.
+Grundfläche und MX-Kreuz sind bei allen Sockeln gleich. **Form** und **Höhe** sind unabhängig wählbar **[V]**, es gibt also vier Sockel. Standard ist konisch in normaler Höhe. Andere Aufnahmen wie Kailh Choc sind nicht vorgesehen. Werte liegen in `src/params.ts`.
 
-### Standardsockel: konisch, normale Höhe
-
-| Maß | Wert |
+| Gemeinsame Maße | Wert |
 |---|---|
-| Unterseite / Oberseite | 18 × 18 mm / 12 × 12 mm |
-| Höhe | 9,5 mm, gerade Oberseite |
-| Wandstärke / Hohlraumhöhe | 1,5 mm / 5,5 mm |
+| Unterseite | 18 × 18 mm |
+| Wandstärke | 1,5 mm |
 | Schaft | Ø 5,6 mm, Kreuztiefe 4,2 mm |
 | Kreuz, Nennmaß **[A]** | 4,0 mm lang, Arme 1,27 und 1,17 mm dick |
-| Stecklöcher | 2 × Ø 3 mm, 3 mm tief, bei x = ±3 mm |
+| Stecklöcher | 2 × Ø 3 mm bei x = ±3 mm |
 | Spiel pro Seite **[A]** | Kreuz 0,08 mm, Zapfen 0,15 mm |
 
+| Form | Oberseite | Voll aufliegende Voxel |
+|---|---|---|
+| Konisch | 12 × 12 mm | 6 × 6 |
+| Gerade, senkrechte Seiten | 18 × 18 mm | 8 × 8, ringsum 1 mm Rand |
+
+| Höhe | Normal | Flach |
+|---|---|---|
+| Gesamthöhe | 9,5 mm | 6,5 mm |
+| Hohlraum | 5,5 mm | 4,2 mm |
+| Lochtiefe / Zapfenlänge | 3 / 2,8 mm | 1,5 / 1,3 mm **[A]** |
+
+- Die Oberseite ist immer eben. Um und unter jedem Steckloch bleiben mindestens 0,8 mm, auch zum Kreuz hin.
+- Die Löcher liegen überall gleich. Eine Figur behält beim Wechsel ihre Voxel und ihre Sockelzapfen.
+- Verlieren Voxel beim Wechsel ihre Auflage, gelten die Regeln aus Abschnitt 6.
+- Koordinaten: Z nach oben. Für Figur und Montage ist z = 0 die Mitte der Sockeloberseite, exportiert wird auf z = 0 abgelegt.
+
 Die Kreuzmaße sind noch nicht an einem echten Schalter geprüft.
-
-### Form und Höhe **[V]**, noch nicht umgesetzt
-
-Form und Höhe sind unabhängig wählbar, es gibt also vier Sockel. Grundfläche (1u, 18 × 18 mm) und MX-Kreuz bleiben gleich, andere Aufnahmen wie Kailh Choc sind nicht vorgesehen.
-
-| Einstellung | Werte |
-|---|---|
-| Form | **konisch** (Oberseite 12 × 12 mm) oder **gerade** (senkrechte Seiten, Oberseite 18 × 18 mm) |
-| Höhe | **normal** 9,5 mm oder **flach** 6,5 mm |
-
-Folgen, die beim Umsetzen zu lösen sind:
-
-- **Gerade, Voxelraster:** 18 mm sind neun Basisvoxel, das Raster ist aber mittig mit gerader Anzahl ausgerichtet. Voll auf der Oberseite liegen 8 × 8 Voxel (16 × 16 mm), ringsum bleibt 1 mm Rand **[A]**. Der Arbeitsraum bleibt gleich groß. 4-mm-Blöcke liegen dort nicht bündig zum Rand.
-- **Flach, Stecklöcher:** Über dem 4,2 mm tiefen Kreuz bleibt zu wenig Material für 3 mm tiefe Löcher. Lochtiefe, Zapfenlänge und Lage der Löcher müssen deshalb zur Höhe passen. Um jedes Loch, auch zum Kreuz und zum Hohlraum hin, bleiben mindestens 0,8 mm.
-- **Wechsel bei vorhandener Figur:** Die Voxel bleiben erhalten und sitzen auf der neuen Oberseite. Teile, Zapfen und Fehler werden neu berechnet.
-- **Test:** Jede der vier Varianten ist ein geschlossener Körper mit den Mindestwandstärken.
 
 ## 4. Voxelraum
 
 - Basisraster: 2 mm. **4 mm** setzt einen Block aus 2 × 2 × 2 Basisvoxeln. Die Größe ist eine Pinselgröße, Umschalten verändert vorhandene Voxel nie.
-- Arbeitsraum **[V]**: 10 × 10 × 16 Basisvoxel = 20 × 20 × 32 mm, mittig auf der Sockeloberseite (beim Standardsockel z = 9,5 mm).
-- 4-mm-Blöcke rasten so ein, dass sie bündig zur 12-mm-Oberseite liegen.
+- Arbeitsraum **[V]**: 10 × 10 × 16 Basisvoxel = 20 × 20 × 32 mm, mittig auf der Sockeloberseite.
+- 4-mm-Blöcke rasten so ein, dass sie bündig zur 12-mm-Oberseite liegen. Auf dem geraden Sockel liegen sie nicht bündig zum Rand.
 - Voxel beginnen oberhalb des Sockels. Überhang über die Oberseite ist erlaubt.
 - Der Tastenabstand beträgt 19,05 mm. Voxel in der äußersten Reihe ragen darüber hinaus und lösen eine **Warnung** aus.
 - Ein Voxel hat genau eine Farbe aus der Palette.
@@ -108,7 +105,7 @@ Tastatur: `B` Zeichnen, `E` Löschen, `C` Einfärben, `I` Pipette, `1`/`2` Voxel
 
 ### Zapfen **[A]**
 - Zapfen zeigen immer in Steckrichtung. Das zuletzt eingesetzte Teil trägt den Zapfen, das Gegenstück das Loch.
-- **Figur auf Sockel:** Zapfen Ø 3 mm für die vorhandenen Löcher, 2,8 mm lang. Ein Zapfen entsteht nur, wenn das Voxelteil seinen Querschnitt vollständig bedeckt.
+- **Figur auf Sockel:** Zapfen Ø 3 mm für die vorhandenen Löcher, 2,8 mm lang, beim flachen Sockel 1,3 mm. Ein Zapfen entsteht nur, wenn das Voxelteil seinen Querschnitt vollständig bedeckt.
 - **Teil an Teil:** ab 4 × 4 mm Auflage ein runder Zapfen, 1,8 mm lang, in einem Loch Ø 2,1 mm, 2 mm tief. Der Zapfen ist um das Spiel dünner, mit Standardwert Ø 1,8 mm. Das Gegenstück muss dort 4 mm dick sein. Ist Platz, bekommt ein Teil zwei Zapfen gegen Verdrehen, möglichst weit auseinander. Sockelzapfen zählen mit.
 - Um jedes Loch und an seinem Boden bleiben mit Standardspiel mindestens 0,8 mm Material. Passt das nicht, entsteht kein Zapfen. Löcher teilen sich nie einen Voxel.
 - Kein Zapfen möglich, aber das Teil sitzt in einer Tasche, ist also quer zur Steckrichtung von allen vier Seiten gehalten: zulässig. Die Anleitung empfiehlt bei Bedarf Kleber.
@@ -129,10 +126,10 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus�
 ```json
 {
   "format": "voxel-keycap",
-  "version": 1,
+  "version": 2,
   "name": "Hund",
   "voxelSize": 2,
-  "base": { "type": "1u-mx", "color": "black" },
+  "base": { "type": "1u-mx", "form": "tapered", "height": "normal", "color": "black" },
   "fit": { "stem": 0.08, "peg": 0.15 },
   "palette": [
     { "id": "black", "name": "Schwarz", "hex": "#2b2b2d" },
@@ -143,16 +140,16 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus�
 ```
 
 - Voxel sind `[x, y, z, Farb-ID]`, Indizes ab 0, gezählt von der Ecke mit den kleinsten Koordinaten.
-- `voxelSize` ist die Größe des Basisvoxels, nicht die Pinselgröße. Version 1 kennt nur 2.
+- `voxelSize` ist die Größe des Basisvoxels, nicht die Pinselgröße. Bisher gibt es nur 2.
 - Ungültige oder neuere Dateien werden mit verständlicher Meldung abgelehnt. Das offene Projekt bleibt dabei erhalten.
 - Vor dem Laden oder Neuanlegen wird bei ungespeicherten Änderungen gefragt.
 - Die automatische Sicherung läuft nach jeder Änderung und wird beim Start wiederhergestellt. Sie ersetzt keine Datei. Es gibt eine pro Browser; bei mehreren offenen Tabs gilt die letzte Änderung.
 - Laden leert den Undo-Verlauf.
-- Geplant mit Form und Höhe des Sockels: zwei neue Felder in `base` und Version 2. Dateien der Version 1 laden dann als konisch und normal hoch.
+- `form` ist `tapered` (konisch) oder `straight` (gerade), `height` ist `normal` oder `low` (flach). Dateien der Version 1 kennen beides nicht und laden als konisch und normal hoch.
 
 ### Export
 - ZIP mit einer binären STL pro Teil, 1 Einheit = 1 mm. Namen: `00_sockel_schwarz.stl`, `01_weiss.stl`, fortlaufend in Montagereihenfolge.
-- `montage.txt` nennt Reihenfolge, Farbe, Steckrichtung und zu klebende Teile.
+- `montage.txt` nennt Form und Höhe des Sockels, Reihenfolge, Farbe, Steckrichtung und zu klebende Teile.
 - Jedes Teil liegt auf z = 0. Gewählt wird die Seite mit dem kleinsten Überhang, bei Gleichstand die mit der größten Auflage. Zapfen zeigen möglichst nicht nach unten **[A]**.
 - Jede STL ist genau ein geschlossener Körper.
 - **Fehler** blockieren den Export, **Warnungen** nicht.

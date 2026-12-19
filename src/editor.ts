@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { TriMesh } from './geometry';
-import { BASE } from './params';
+import type { BaseDims } from './params';
 import {
   BASE_PLANE, blockCells, castRay, CELL, cellOnPlane, drawPlane, GRID, indexOf, mirrorCell, ORIGIN,
   type Cell, type DrawPlane, type Mode, type Ray, type Vec3, type VoxelModel,
@@ -79,8 +79,9 @@ export class Editor {
   );
   private baseEdges = new THREE.LineSegments(
     new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#8d939b' }));
-  private baseTop = new THREE.Mesh(
-    new THREE.PlaneGeometry(BASE.topSize, BASE.topSize), new THREE.MeshBasicMaterial());
+  /** Bereich, in dem Voxel voll aufliegen. Unsichtbar, nur zum Zielen. */
+  private baseTop = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
+  private grid: THREE.GridHelper | null = null;
   private voxels = new THREE.InstancedMesh(
     new THREE.BoxGeometry(CELL, CELL, CELL),
     new THREE.MeshStandardMaterial({ roughness: 0.8, map: faceTexture() }),
@@ -115,23 +116,20 @@ export class Editor {
       this.scene.add(light);
     }
 
-    const grid = new THREE.GridHelper(BASE.topSize, BASE.topSize / CELL, '#4da3ff', '#4da3ff');
-    grid.rotation.x = Math.PI / 2;
-    grid.position.z = BASE.height + 0.02;
-    this.baseTop.position.z = BASE.height + 0.01;
+    this.baseTop.position.z = 0.01;
     this.baseTop.updateMatrixWorld();
     this.voxels.frustumCulled = false;
-    this.scene.add(this.base, this.baseEdges, grid, this.voxels, this.errorLines, ...this.previews);
+    this.scene.add(this.base, this.baseEdges, this.voxels, this.errorLines, ...this.previews);
     this.errorLines.renderOrder = 1;
     this.errorLines.frustumCulled = false;
 
     this.camera.up.set(0, 0, 1);
-    this.camera.position.set(32, -62, 52);
+    this.camera.position.set(32, -62, 42.5);
     // Vor OrbitControls registriert (Capture am Elternelement), damit die Belegung
     // der linken Taste feststeht, bevor OrbitControls das Ereignis sieht.
     viewport.addEventListener('pointerdown', this.onDown, { capture: true });
     this.controls = new OrbitControls(this.camera, canvas);
-    this.controls.target.set(0, 0, 14);
+    this.controls.target.set(0, 0, 4.5);
     this.controls.minDistance = 45;
     this.controls.maxDistance = 200;
     this.controls.mouseButtons = {
@@ -160,7 +158,7 @@ export class Editor {
 
   get busy() { return this.stroke !== null; }
 
-  setBaseMesh(mesh: TriMesh) {
+  setBase(mesh: TriMesh, { topSize, height }: BaseDims) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
     geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
@@ -169,6 +167,21 @@ export class Editor {
     this.base.geometry = geometry;
     this.baseEdges.geometry.dispose();
     this.baseEdges.geometry = new THREE.EdgesGeometry(geometry, 25);
+    // Das Netz steht auf z = 0, in der Ansicht liegt dort die Oberseite.
+    this.base.position.z = this.baseEdges.position.z = -height;
+    this.base.updateMatrixWorld();
+
+    const cells = 2 * Math.floor(topSize / 2 / CELL);
+    this.baseTop.geometry.dispose();
+    this.baseTop.geometry = new THREE.PlaneGeometry(cells * CELL, cells * CELL);
+    if (this.grid) {
+      this.scene.remove(this.grid);
+      this.grid.dispose();
+    }
+    this.grid = new THREE.GridHelper(cells * CELL, cells, '#4da3ff', '#4da3ff');
+    this.grid.rotation.x = Math.PI / 2;
+    this.grid.position.z = 0.02;
+    this.scene.add(this.grid);
     this.requestRender();
   }
 

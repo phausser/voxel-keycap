@@ -2,6 +2,7 @@ import { strToU8, zipSync, type Zippable } from 'fflate';
 import { printSide, type Step } from './assembly';
 import type { TriMesh } from './geometry';
 import { layDown } from './parts';
+import type { BaseShape } from './params';
 import type { PaletteColor } from './project';
 import { toStl } from './stl';
 
@@ -27,9 +28,13 @@ function holdText({ joint, pegs }: Step): string {
   return joint === 'pocket' ? 'sitzt in einer Tasche, bei Bedarf kleben' : 'KLEBEN';
 }
 
+const SHAPE_TEXT = {
+  tapered: 'konisch', straight: 'gerade', normal: 'normal hoch', low: 'flach',
+} as const;
+
 /** ZIP mit Sockel, einer STL pro Teil in Montagereihenfolge und Anleitung. */
 export function buildArchive(
-  name: string, base: { mesh: TriMesh; color: string },
+  name: string, base: { mesh: TriMesh; color: string; shape: BaseShape },
   steps: readonly Step[], meshes: readonly TriMesh[], palette: readonly PaletteColor[],
 ): Uint8Array<ArrayBuffer> {
   const colorName = (id: string) => palette.find((c) => c.id === id)!.name;
@@ -39,7 +44,7 @@ export function buildArchive(
     `Montage: ${name}`, '',
     'Alles in 100 % und in der exportierten Lage drucken.',
     'Richtungen gelten von vorn gesehen.', '',
-    `0. ${baseFile}: Sockel, ${colorName(base.color)}`,
+    `0. ${baseFile}: Sockel ${SHAPE_TEXT[base.shape.form]}, ${SHAPE_TEXT[base.shape.height]}, ${colorName(base.color)}`,
   ];
   steps.forEach((step, i) => {
     const color = colorName(step.part.color);

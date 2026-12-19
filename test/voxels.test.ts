@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { BASE } from '../src/params';
+import { TOP_SIZES } from '../src/params';
 import {
   BASE_PLANE, blockCells, castRay, CELL, cellAt, cellOnPlane, drawPlane, GRID, indexOf,
   mirrorCell, ORIGIN, VoxelModel, type Vec3,
@@ -18,7 +18,7 @@ describe('Raster', () => {
   });
 
   test('4-mm-Blöcke liegen bündig zur Sockeloberseite', () => {
-    const edge = (-BASE.topSize / 2 - ORIGIN[0]) / CELL;
+    const edge = (-TOP_SIZES.tapered / 2 - ORIGIN[0]) / CELL;
     const xs = blockCells([edge, 4, 0], 4).map((c) => c[0]);
     expect(Math.min(...xs)).toBe(edge);
     expect(blockCells([3, 5, 1], 4)).toHaveLength(8);
@@ -104,7 +104,7 @@ describe('Strahl', () => {
     const hit = castRay(down, cells)!;
     expect(hit.cell).toEqual([4, 4, 3]);
     expect(hit.normal).toEqual([0, 0, 1]);
-    expect(hit.distance).toBeCloseTo(100 - (BASE.height + 4 * CELL));
+    expect(hit.distance).toBeCloseTo(100 - 4 * CELL);
     expect(castRay(down, cells, 2)!.cell).toEqual([4, 4, 0]);
   });
 

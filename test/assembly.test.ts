@@ -2,13 +2,15 @@ import Module from 'manifold-3d';
 import { describe, expect, test } from 'vitest';
 import { planAssembly, printSide } from '../src/assembly';
 import { buildBase, buildParts, type TriMesh } from '../src/geometry';
-import { DEFAULT_FIT, FIT_MAX } from '../src/params';
+import { baseDims, DEFAULT_FIT, DEFAULT_SHAPE, FIT_MAX, type BaseDims } from '../src/params';
 import { analyze, layDown } from '../src/parts';
 import type { Vec3 } from '../src/voxels';
 import { inspect } from './inspect';
 
 const wasm = await Module();
 wasm.setup();
+
+const dims = baseDims(DEFAULT_SHAPE);
 
 type Entries = [Vec3, string][];
 /** Quader von min bis einschließlich max. */
@@ -22,20 +24,21 @@ const box = (color: string, min: Vec3, max: Vec3): Entries => {
 /** Spätere Einträge übermalen frühere. */
 const figure = (...parts: Entries[]): Entries =>
   [...new Map(parts.flat().map((e) => [e[0].join(), e])).values()];
-const plan = (...parts: Entries[]) => {
-  const { parts: found, issues } = analyze(figure(...parts));
+const planOn = (base: BaseDims, ...parts: Entries[]) => {
+  const { parts: found, issues } = analyze(figure(...parts), base);
   expect(issues).toEqual([]);
-  return planAssembly(found);
+  return planAssembly(found, base);
 };
+const plan = (...parts: Entries[]) => planOn(dims, ...parts);
 
 const solid = (mesh: TriMesh) => new wasm.Manifold(new wasm.Mesh({
   numProp: 3, vertProperties: mesh.positions, triVerts: mesh.indices,
 }));
 
 /** Jedes Teil ist ein Körper und lässt sich ohne Überschneidung an seinen Platz schieben. */
-function expectFits({ steps }: ReturnType<typeof planAssembly>, fit = DEFAULT_FIT) {
-  const meshes = buildParts(wasm, steps, fit);
-  const placed = [solid(buildBase(wasm, fit))];
+function expectFits({ steps }: ReturnType<typeof planAssembly>, fit = DEFAULT_FIT, base = dims) {
+  const meshes = buildParts(wasm, steps, fit, base);
+  const placed = [solid(buildBase(wasm, fit, base)).translate(0, 0, -base.height)];
   steps.forEach((step, i) => {
     const r = inspect(layDown(meshes[i], printSide(step)));
     expect(r.watertight).toBe(true);
@@ -57,7 +60,7 @@ describe('Montage', () => {
     expect(a.steps.map((s) => s.part.color)).toEqual(['white', 'black']);
     expect(a.steps.map((s) => s.out)).toEqual([[0, 0, 1], [0, 0, 1]]);
     expect(a.steps[0].pegs).toEqual([
-      { center: [-3, 0, 9.5], host: null }, { center: [3, 0, 9.5], host: null },
+      { center: [-3, 0, 0], host: null }, { center: [3, 0, 0], host: null },
     ]);
     expect(a.steps[1].pegs.map((p) => p.host)).toEqual([a.steps[0].part, a.steps[0].part]);
     expectFits(a);
@@ -70,7 +73,7 @@ describe('Montage', () => {
 
   test('4 × 4 mm Auflage ergibt genau einen Zapfen', () => {
     const a = plan(box('white', [2, 2, 0], [7, 7, 1]), box('black', [4, 4, 2], [5, 5, 3]));
-    expect(a.steps[1].pegs).toEqual([{ center: [0, 0, 13.5], host: a.steps[0].part }]);
+    expect(a.steps[1].pegs).toEqual([{ center: [0, 0, 4], host: a.steps[0].part }]);
     expectFits(a);
   });
 
@@ -125,9 +128,23 @@ describe('Montage', () => {
   });
 });
 
+test('dieselbe Figur passt mit denselben Zapfen auf alle vier Sockel', () => {
+  for (const form of ['tapered', 'straight'] as const) {
+    for (const height of ['normal', 'low'] as const) {
+      const base = baseDims({ form, height });
+      const a = planOn(base, box('white', [2, 2, 0], [7, 7, 1]), box('black', [3, 1, 0], [6, 1, 1]));
+      expect(a.steps.map((s) => s.joint)).toContain('peg');
+      expect(a.steps.flatMap((s) => s.pegs).filter((p) => !p.host)).toHaveLength(2);
+      const meshes = expectFits(a, DEFAULT_FIT, base);
+      const bottom = Math.min(...meshes.flatMap((m) => [...m.positions].filter((_, i) => i % 3 === 2)));
+      expect(bottom).toBeCloseTo(-base.pegLength, 4);
+    }
+  }
+});
+
 test('Spiel ändert keine Außenmaße freier Flächen', () => {
   const a = plan(box('white', [2, 2, 0], [7, 7, 1]), box('black', [2, 2, 2], [7, 7, 4]));
-  const r = inspect(buildParts(wasm, a.steps, DEFAULT_FIT)[0]);
+  const r = inspect(buildParts(wasm, a.steps, DEFAULT_FIT, dims)[0]);
   expect(r.size[0]).toBeCloseTo(12, 4);
   expect(r.size[2]).toBeCloseTo(4 + 2.8, 4);
 });
@@ -141,7 +158,7 @@ test('Drucklage: Zapfen zeigen nicht nach unten, Pilz steht auf dem Hut', () => 
 
 test('Drehen spiegelt nicht', () => {
   const a = plan(box('white', [2, 4, 0], [4, 5, 1]));
-  const [mesh] = buildParts(wasm, a.steps, DEFAULT_FIT);
+  const [mesh] = buildParts(wasm, a.steps, DEFAULT_FIT, dims);
   const { volume } = inspect(mesh);
   for (const side of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as Vec3[]) {
     expect(inspect(layDown(mesh, side)).volume).toBeCloseTo(volume, 2);
@@ -154,17 +171,20 @@ test('Zufallsfiguren passen zusammen', () => {
   const pick = (n: number) => Math.floor(random() * n);
   const seen = { fits: 0, peg: 0, sideways: 0 };
   for (let run = 0; run < 150; run++) {
+    const base = baseDims({
+      form: run % 4 < 2 ? 'tapered' : 'straight', height: run % 8 < 4 ? 'normal' : 'low',
+    });
     const boxes = Array.from({ length: 6 }, (_, i) => {
       const min: Vec3 = [2 + pick(5), 2 + pick(5), i ? pick(5) : 0];
       const max = min.map((v) => v + pick(4)) as Vec3;
       return box(['white', 'black', 'red'][pick(3)], min, max);
     });
-    const { parts, issues } = analyze(figure(...boxes));
+    const { parts, issues } = analyze(figure(...boxes), base);
     if (issues.length) continue;
-    const a = planAssembly(parts);
+    const a = planAssembly(parts, base);
     if (a.jammed.length) continue;
     expect(a.steps).toHaveLength(parts.length);
-    expectFits(a, run % 2 ? DEFAULT_FIT : FIT_MAX);
+    expectFits(a, run % 2 ? DEFAULT_FIT : FIT_MAX, base);
     seen.fits++;
     seen.peg += a.steps.filter((s) => s.pegs.some((p) => p.host)).length;
     seen.sideways += a.steps.filter((s) => s.out[2] === 0).length;
@@ -177,10 +197,10 @@ test('Zufallsfiguren passen zusammen', () => {
 test('viele Einzelteile bleiben schnell berechenbar', () => {
   const cells = box('white', [0, 0, 0], [9, 9, 15])
     .map(([c]): [Vec3, string] => [c, (c[0] + c[1] + c[2]) % 2 ? 'white' : 'black']);
-  const { parts } = analyze(cells);
+  const { parts } = analyze(cells, dims);
   expect(parts).toHaveLength(10 * 10 * 16);
   const start = performance.now();
-  expect(planAssembly(parts).jammed).toEqual([]);
+  expect(planAssembly(parts, dims).jammed).toEqual([]);
   const ms = performance.now() - start;
   expect(ms).toBeLessThan(5000);
 });

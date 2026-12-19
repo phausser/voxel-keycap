@@ -35,7 +35,7 @@ button[aria-pressed=true] { background: #2374c6; border-color: #2374c6; }
 #parts:empty { display: none; }
 .part { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 4px 8px; text-align: left; }
 .part[aria-pressed=true] small { color: inherit; }
-.part .error { grid-column: 1 / -1; }
+.part .error, .part .warning { grid-column: 1 / -1; }
 .error, .part[aria-pressed=true] .error { color: #ffb3ad; }
 .swatch { width: 16px; height: 16px; border: 1px solid #8d939b; border-radius: 4px; }
 details[open] { display: grid; gap: 12px; }

@@ -1,4 +1,6 @@
-import { DEFAULT_FIT, FIT_MAX, type Fit } from './params';
+import {
+  BASE_HEIGHTS, DEFAULT_FIT, DEFAULT_SHAPE, FIT_MAX, TOP_SIZES, type BaseShape, type Fit,
+} from './params';
 import { CELL, indexOf, inGrid, type Vec3 } from './voxels';
 
 export interface PaletteColor {
@@ -11,12 +13,14 @@ export interface Project {
   name: string;
   palette: PaletteColor[];
   baseColor: string;
+  baseShape: BaseShape;
   fit: Fit;
   voxels: [Vec3, string][];
 }
 
 const FORMAT = 'voxel-keycap';
-const VERSION = 1;
+/** 2: Form und Höhe des Sockels. */
+const VERSION = 2;
 const BASE_TYPE = '1u-mx';
 
 /** Fehler mit einer Meldung, die direkt angezeigt werden kann. */
@@ -30,6 +34,7 @@ export function newProject(): Project {
       { id: 'black', name: 'Schwarz', hex: '#2b2b2d' },
     ],
     baseColor: 'black',
+    baseShape: { ...DEFAULT_SHAPE },
     fit: { ...DEFAULT_FIT },
     voxels: [],
   };
@@ -41,7 +46,7 @@ export function serializeProject(p: Project): string {
     version: VERSION,
     name: p.name,
     voxelSize: CELL,
-    base: { type: BASE_TYPE, color: p.baseColor },
+    base: { type: BASE_TYPE, ...p.baseShape, color: p.baseColor },
     fit: p.fit,
     palette: p.palette.map(({ id, name, hex }) => ({ id, name, hex })),
     voxels: p.voxels.map(([cell, color]) => [...cell, color]),
@@ -89,6 +94,10 @@ export function parseProject(text: string): Project {
 
   check(isObject(base) && base.type === BASE_TYPE, 'Sockel nicht unterstützt');
   check(typeof base.color === 'string' && ids.has(base.color), 'Sockelfarbe unbekannt');
+  // Version 1 kannte nur den konischen Sockel in normaler Höhe.
+  const { form, height } = version === 1 ? DEFAULT_SHAPE : base;
+  check(typeof form === 'string' && Object.hasOwn(TOP_SIZES, form), 'Sockelform unbekannt');
+  check(typeof height === 'string' && Object.hasOwn(BASE_HEIGHTS, height), 'Sockelhöhe unbekannt');
 
   check(isObject(fit), 'Passung fehlt');
   const fitValue = (key: keyof Fit): number => {
@@ -103,6 +112,7 @@ export function parseProject(text: string): Project {
     name,
     palette: colors,
     baseColor: base.color,
+    baseShape: { form, height } as BaseShape,
     fit: { stem: fitValue('stem'), peg: fitValue('peg') },
     voxels: voxels.map((v: unknown): [Vec3, string] => {
       check(Array.isArray(v) && v.length === 4, 'Voxel ungültig');

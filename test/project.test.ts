@@ -8,6 +8,7 @@ const example = (): Project => ({
   ...newProject(),
   name: 'Hund "Größe" 1',
   fit: { stem: 0.12, peg: 0.2 },
+  baseShape: { form: 'straight', height: 'low' },
   voxels: [[[4, 4, 0], 'white'], [[9, 0, 15], 'black']],
 });
 
@@ -23,13 +24,22 @@ test('Speichern und Laden ergibt dasselbe Projekt', () => {
   expect(parseProject(serializeProject(newProject()))).toEqual(newProject());
 });
 
+test('Version 1 lädt mit konischem Sockel in normaler Höhe', () => {
+  const project = loadWith((d) => {
+    d.version = 1;
+    delete d.base.form;
+    delete d.base.height;
+  })();
+  expect(project).toEqual({ ...example(), baseShape: { form: 'tapered', height: 'normal' } });
+});
+
 describe('ungültige Dateien', () => {
   test.each(['', 'kein json', 'null', '[]', '{}', '{"format":"anderes"}'])('%j', (text) => {
     expect(() => parseProject(text)).toThrow(ProjectError);
   });
 
   test('neuere Version wird als solche benannt', () => {
-    expect(loadWith((d) => { d.version = 2; })).toThrow(/neueren Version/);
+    expect(loadWith((d) => { d.version = 3; })).toThrow(/neueren Version/);
   });
 
   test.each<[string, (d: any) => void]>([
@@ -41,6 +51,9 @@ describe('ungültige Dateien', () => {
     ['Farbwert falsch', (d) => { d.palette[0].hex = 'red'; }],
     ['Sockelfarbe unbekannt', (d) => { d.base.color = 'x'; }],
     ['anderer Sockel', (d) => { d.base.type = '2u'; }],
+    ['Sockelform fehlt', (d) => { delete d.base.form; }],
+    ['Sockelform unbekannt', (d) => { d.base.form = 'toString'; }],
+    ['Sockelhöhe unbekannt', (d) => { d.base.height = 'hoch'; }],
     ['Passung zu groß', (d) => { d.fit.stem = 5; }],
     ['Passung kein Wert', (d) => { d.fit.peg = null; }],
     ['Voxel außerhalb', (d) => { d.voxels[0][2] = -1; }],

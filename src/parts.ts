@@ -1,5 +1,5 @@
 import type { TriMesh } from './geometry';
-import { BASE } from './params';
+import type { BaseDims } from './params';
 import { CELL, cellAt, GRID, indexOf, inGrid, ORIGIN, type Vec3 } from './voxels';
 
 /** Zusammenhängende Voxel einer Farbe. Wird als ein Stück gedruckt. */
@@ -29,10 +29,10 @@ export const NEIGHBORS: readonly Vec3[] = [
 export const add = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const neighbors = (cell: Readonly<Vec3>) => NEIGHBORS.map((n) => add(cell, n)).filter(inGrid);
 
-/** Liegt die Zelle auf der Sockeloberseite auf? */
-export function restsOnBase([x, y, z]: Readonly<Vec3>): boolean {
-  const margin = (GRID[0] - BASE.topSize / CELL) / 2;
-  return z === 0 && [x, y].every((v) => v >= margin && v < GRID[0] - margin);
+/** Liegt die Zelle vollständig auf der Sockeloberseite auf? */
+export function restsOnBase([x, y, z]: Readonly<Vec3>, base: BaseDims): boolean {
+  const margin = (GRID[0] - base.topSize / CELL) / 2;
+  return z === 0 && [x, y].every((v) => v >= margin && v + 1 <= GRID[0] - margin);
 }
 
 function bounds(cells: readonly Vec3[]) {
@@ -87,7 +87,9 @@ function edgeContacts(cells: readonly Vec3[]): Vec3[] {
   return [...bad].map(cellAt);
 }
 
-export function analyze(entries: Iterable<readonly [Vec3, string]>): Analysis {
+export function analyze(
+  entries: Iterable<readonly [Vec3, string]>, base: BaseDims,
+): Analysis {
   const colors = new Map<number, string>();
   for (const [cell, color] of entries) colors.set(indexOf(cell), color);
 
@@ -111,7 +113,7 @@ export function analyze(entries: Iterable<readonly [Vec3, string]>): Analysis {
   }
 
   // Vom Sockel aus über Kontaktflächen von Teil zu Teil.
-  const attached = new Set(found.filter((p) => p.cells.some(restsOnBase)));
+  const attached = new Set(found.filter((p) => p.cells.some((c) => restsOnBase(c, base))));
   for (const part of attached) {
     for (const cell of part.cells) {
       for (const next of neighbors(cell)) {

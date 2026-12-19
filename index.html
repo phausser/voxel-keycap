@@ -49,7 +49,19 @@
       <h2>Farben</h2>
       <div id="palette"></div>
       <button id="add-color">Farbe hinzufügen</button>
-      <label><span>Sockelfarbe</span><select id="base-color" autocomplete="off"></select></label>
+    </section>
+
+    <section>
+      <h2>Sockel</h2>
+      <label><span>Form</span><select id="base-form" autocomplete="off">
+        <option value="tapered">Konisch</option>
+        <option value="straight">Gerade</option>
+      </select></label>
+      <label><span>Höhe</span><select id="base-height" autocomplete="off">
+        <option value="normal">Normal (9,5 mm)</option>
+        <option value="low">Flach (6,5 mm)</option>
+      </select></label>
+      <label><span>Farbe</span><select id="base-color" autocomplete="off"></select></label>
     </section>
 
     <label><span>Schichten anzeigen <output id="layers-value"></output></span>
@@ -70,7 +82,7 @@
     <p id="warning" class="warning" hidden>Die Figur ragt über den Tastenabstand von 19,05 mm hinaus und kann an Nachbartasten stoßen.</p>
 
     <details>
-      <summary>Sockel und Testdrucke</summary>
+      <summary>Passung und Testdrucke</summary>
       <label><span>Spiel am Kreuz <output id="fit-stem-value"></output></span>
         <input id="fit-stem" type="range" min="0" step="0.01" autocomplete="off">
         <small>Pro Seite. Wirkt auf den Sockel.</small>
@@ -83,6 +95,7 @@
       <button data-export="test-kreuz">Kreuz-Test als STL</button>
       <small>1 bis 5 Kerben stehen für 0,04 / 0,08 / 0,12 / 0,16 / 0,20 mm Spiel.</small>
       <button data-export="test-zapfen">Zapfen-Test als STL</button>
+      <small>Sockel und Zapfen-Test entsprechen der gewählten Form und Höhe.</small>
     </details>
 
     <small>Ansicht drehen: rechte Maustaste oder im leeren Bereich ziehen. Zoomen: Mausrad.</small>

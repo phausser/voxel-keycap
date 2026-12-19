@@ -64,26 +64,12 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 ## Schritt 6: Flache und gerade Sockel
 
 - [x] **Pat:** flache Caps haben ein MX-Kreuz und sind 6,5 mm hoch
-
-Entwurf, jeder Punkt lässt sich einzeln prüfen und committen:
-
-1. - [ ] **Nullpunkt auf die Sockeloberseite legen.** Figur, Montage und Ansicht rechnen heute mit der festen Höhe 9,5 mm. Mit z = 0 an der Oberseite hängen sie nicht mehr von der Höhe ab; der Sockel reicht nach unten. Exportiert wird weiterhin auf z = 0. Reiner Umbau, die STL-Dateien bleiben gleich.
-2. - [ ] **Maße aus Form und Höhe ableiten.** `baseDims(form, height)` in `src/params.ts` liefert Oberseite, Höhe, Hohlraum, Lochtiefe und Zapfenlänge. Gemeinsame Maße (Grundfläche, Schaft, Kreuz, Lochdurchmesser) bleiben fest.
-3. - [ ] **Vier Sockel bauen** in `src/geometry.ts`, mit Tests auf geschlossenen Körper und Mindestwandstärken.
-4. - [ ] **Auflage anpassen** in `src/parts.ts` und `src/assembly.ts`: gerade liegen 8 × 8 statt 6 × 6 Voxel auf. Zapfenlänge und seitliches Spiel folgen dem Sockel.
-5. - [ ] **Projektformat Version 2:** `base.form` (`tapered`/`straight`) und `base.height` (`normal`/`low`). Version 1 lädt als konisch und normal.
-6. - [ ] **Oberfläche:** Abschnitt „Sockel“ mit Form, Höhe und Farbe; Gitter auf der Oberseite passt sich an. `montage.txt` nennt die Variante. Der Zapfen-Test nutzt die Zapfenlänge des gewählten Sockels.
-7. - [ ] **Spec, README und AGENTS.md** nachziehen und im Browser prüfen.
-
-| Maß | normal | flach |
-|---|---|---|
-| Höhe | 9,5 mm | 6,5 mm |
-| Hohlraum | 5,5 mm | 4,2 mm |
-| Lochtiefe / Zapfenlänge | 3 / 2,8 mm | 1,5 / 1,3 mm |
-| Material unter dem Loch | 1 mm | 0,8 mm |
-
-Die Löcher bleiben bei allen Sockeln bei x = ±3 mm, damit eine Figur beim Wechsel dieselben Sockelzapfen behält. Beim flachen Sockel liegen sie teilweise über dem Kreuz; tiefer als 1,5 mm geht deshalb nicht.
-
+- [x] Nullpunkt auf die Sockeloberseite legen, damit Figur und Montage nicht von der Höhe abhängen
+- [x] Maße aus Form und Höhe ableiten (`baseDims` in `src/params.ts`)
+- [x] Vier Sockel bauen, Wandstärken prüfen
+- [x] Auflage, Zapfenlänge und Spiel an den Sockel anpassen
+- [x] Projektformat Version 2, Version 1 bleibt ladbar
+- [x] Auswahl in der Seitenleiste, Variante in `montage.txt`
 - [ ] **Pat:** flachen und geraden Sockel drucken und auf dem Schalter probieren
 
 **Tests:** vier Varianten geschlossen und mit Mindestwandstärken; dieselbe Figur passt auf jede Variante; auf der geraden Oberseite liegen auch die äußeren Voxel auf, nach dem Wechsel auf konisch meldet der Editor sie gegebenenfalls als schwebend; Version 1 bleibt ladbar.

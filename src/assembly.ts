@@ -1,4 +1,4 @@
-import { BASE } from './params';
+import { BASE, type BaseDims } from './params';
 import { add, NEIGHBORS, restsOnBase, type Part } from './parts';
 import { CELL, indexOf, inGrid, ORIGIN, type Vec3 } from './voxels';
 
@@ -49,7 +49,7 @@ interface Candidate {
  * frei ist. Ein freier Weg bleibt frei, deshalb führt jede Wahl zum Ziel; bevorzugt
  * werden Teile, die den Rest nicht abtrennen, und Richtungen mit Zapfen.
  */
-export function planAssembly(parts: readonly Part[]): Assembly {
+export function planAssembly(parts: readonly Part[], base: BaseDims): Assembly {
   const owner = new Map<number, Part>();
   for (const part of parts) for (const cell of part.cells) owner.set(indexOf(cell), part);
   const at = (cell: Readonly<Vec3>) => (inGrid(cell) ? owner.get(indexOf(cell)) : undefined);
@@ -65,7 +65,7 @@ export function planAssembly(parts: readonly Part[]): Assembly {
     }
     touching.set(part, set);
   }
-  const onBase = new Set(parts.filter((p) => p.cells.some(restsOnBase)));
+  const onBase = new Set(parts.filter((p) => p.cells.some((c) => restsOnBase(c, base))));
 
   /** Zellen, in denen schon ein Loch sitzt. */
   const reserved = new Set<number>();
@@ -89,7 +89,7 @@ export function planAssembly(parts: readonly Part[]): Assembly {
         }
       }
       return true;
-    }).map((x) => ({ center: [x, 0, BASE.height], host: null }));
+    }).map((x) => ({ center: [x, 0, 0], host: null }));
   };
 
   /** Mögliche Zapfen: 4 × 4 mm Auflage, darunter 4 mm Material im selben Gegenstück. */
@@ -146,7 +146,7 @@ export function planAssembly(parts: readonly Part[]): Assembly {
   /** Ist das Teil quer zur Steckrichtung von allen vier Seiten gehalten? */
   const inPocket = (part: Part, out: Readonly<Vec3>) =>
     NEIGHBORS.filter((n) => dot(n, out) === 0).every((side) => part.cells.some((cell) => {
-      if (side[2] === -1 && restsOnBase(cell)) return true;
+      if (side[2] === -1 && restsOnBase(cell, base)) return true;
       const other = at(add(cell, side));
       return other !== undefined && other !== part;
     }));

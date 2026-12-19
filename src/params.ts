@@ -1,13 +1,8 @@
-/** Alle Maße in Millimetern. Ursprung: Mitte der Cap-Unterseite, Z nach oben. */
+/** Gemeinsame Maße aller Sockel in Millimetern. Was von Form und Höhe abhängt, liefert baseDims. */
 export const BASE = {
   bottomSize: 18,
-  /** 12 mm = 6 Voxel à 2 mm oder 3 Voxel à 4 mm, beide Raster liegen bündig. */
-  topSize: 12,
   bottomRadius: 1.5,
-  height: 9.5,
   wall: 1.5,
-  /** Hohlraum von unten. Darüber bleibt eine massive Decke für die Stecklöcher. */
-  cavityHeight: 5.5,
 
   postDiameter: 5.6,
   slotDepth: 4.2,
@@ -20,11 +15,42 @@ export const BASE = {
   leadInHeight: 0.4,
 
   pegHoleDiameter: 3,
-  pegHoleDepth: 3,
   /** Löcher bei x = ±3, jeweils mittig in einem 2-mm-Voxel. */
   pegOffset: 3,
-  pegLength: 2.8,
 } as const;
+
+export type BaseForm = 'tapered' | 'straight';
+export type BaseHeight = 'normal' | 'low';
+export interface BaseShape {
+  form: BaseForm;
+  height: BaseHeight;
+}
+
+export const DEFAULT_SHAPE: BaseShape = { form: 'tapered', height: 'normal' };
+
+/** 12 mm = 6 Voxel à 2 mm oder 3 à 4 mm. Auf 18 mm liegen 8 Voxel à 2 mm mit 1 mm Rand. */
+export const TOP_SIZES: Record<BaseForm, number> = { tapered: 12, straight: BASE.bottomSize };
+
+/**
+ * cavityHeight ist der Hohlraum von unten, darüber bleibt eine massive Decke für die
+ * Stecklöcher. Die Löcher liegen teils über dem Kreuz (slotDepth).
+ */
+export const BASE_HEIGHTS = {
+  normal: { height: 9.5, cavityHeight: 5.5, pegHoleDepth: 3, pegLength: 2.8 },
+  low: { height: 6.5, cavityHeight: 4.2, pegHoleDepth: 1.5, pegLength: 1.3 },
+} as const satisfies Record<BaseHeight, object>;
+
+/** Von Form und Höhe abhängige Maße eines Sockels. */
+export interface BaseDims {
+  topSize: number;
+  height: number;
+  cavityHeight: number;
+  pegHoleDepth: number;
+  pegLength: number;
+}
+
+export const baseDims = ({ form, height }: BaseShape): BaseDims =>
+  ({ topSize: TOP_SIZES[form], ...BASE_HEIGHTS[height] });
 
 /**
  * Zapfen zwischen Teilen. Das Loch sitzt mittig in einem 4 × 4 × 4 mm großen Block;
