@@ -1,6 +1,6 @@
 # Voxel Keycap: Plan
 
-Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benutzbarem und grünen Tests (`npm test`, `npm run build`).
+Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benutzbarem und grünen Prüfungen (`npm run lint`, `npm test`, `npm run build`).
 
 ## Schritt 1: Sockel und Testdrucke
 
@@ -8,6 +8,7 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 - [x] Sockel mit Kreuz und Stecklöchern
 - [x] STL-Ausgabe, Tests auf Maße und geschlossene Körper
 - [x] Testteile für Kreuz und Zapfen
+- [x] CI, Veröffentlichung auf GitHub Pages, Dependabot
 - [ ] Export-Knopf im Browser prüfen, Zapfen-Test ansehen
 - [ ] **Pat:** Testteile drucken, an Schalter und Sockel probieren
 - [ ] Ermittelte Werte als Standard in `src/params.ts` eintragen
@@ -64,7 +65,8 @@ Was gebaut wird, steht in [SPEC.md](SPEC.md). Jeder Schritt endet mit etwas Benu
 - [ ] Hund als Beispielprojekt beilegen
 - [ ] **Pat:** Hund drucken und zusammenbauen
 - [ ] Passungen und Zapfenregeln nachziehen
-- [ ] Kurze README mit Start und Druckhinweisen
+- [x] Kurze README mit Start und Druckhinweisen, MIT-Lizenz
+- [ ] README an die fertige Version anpassen
 
 **Fertig, wenn:** die Abnahme aus SPEC.md, Abschnitt 10, erfüllt ist.
 

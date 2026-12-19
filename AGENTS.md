@@ -12,11 +12,12 @@ Vor der Arbeit beide lesen. Ändert sich das Verhalten, die Spec im selben Commi
 ```sh
 npm install
 npm run dev      # Entwicklungsserver
+npm run lint     # Oxlint, Warnungen zählen als Fehler
 npm test         # Vitest, einmaliger Lauf
 npm run build    # Typprüfung und Produktions-Build
 ```
 
-Vor jedem Commit müssen `npm test` und `npm run build` fehlerfrei sein. `npm test` allein prüft keine Typen.
+Vor jedem Commit müssen `npm run lint`, `npm test` und `npm run build` fehlerfrei sein. `npm test` allein prüft keine Typen.
 
 ## Aufbau
 
@@ -42,6 +43,10 @@ Vor jedem Commit müssen `npm test` und `npm run build` fehlerfrei sein. `npm te
 - **Sprache:** Oberfläche, Kommentare und Dokumentation auf Deutsch, Bezeichner im Code auf Englisch.
 
 Änderungen an der Bedienung zusätzlich im Browser ausprobieren, die Tests decken sie nicht ab.
+
+## CI und Deployment
+
+`.github/workflows/ci.yml` prüft jeden Pull Request und jeden Push auf `main` mit Lint, Tests und Build. Ist auf `main` alles grün, wird der Build auf <https://phausser.github.io/voxel-keycap/> veröffentlicht. Actions sind auf Commit-Hashes festgelegt; Dependabot aktualisiert sie und die npm-Pakete wöchentlich.
 
 ## Commits
 

@@ -133,8 +133,9 @@ Datei `<name>.keycap.json`. Speichern per Download, Laden per Dateiauswahl. Zus√
 
 ## 9. Technik
 
-- TypeScript, Vite, Three.js, manifold-3d (WASM), Vitest. Kein Server, alle Daten bleiben lokal.
+- TypeScript, Vite, Three.js, manifold-3d (WASM), Vitest, Oxlint. Kein Server, alle Daten bleiben lokal.
 - Voxel-, Teile- und Stecklogik ist reines TypeScript ohne Three.js und damit einzeln testbar.
+- CI mit GitHub Actions: Lint, Tests und Build. Nach Erfolg auf `main` automatische Ver√∂ffentlichung auf GitHub Pages.
 - Zielbrowser: aktuelles Chrome, Safari und Firefox am Desktop.
 
 ### Commits

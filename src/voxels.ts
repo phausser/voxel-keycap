@@ -57,7 +57,7 @@ interface Change {
 }
 
 export class VoxelModel {
-  private cells: Cell[] = new Array<Cell>(CELL_COUNT).fill(null);
+  private cells: Cell[] = Array.from({ length: CELL_COUNT }, () => null);
   private stroke: Map<number, Change> | null = null;
   private undoStack: Change[][] = [];
   private redoStack: Change[][] = [];
