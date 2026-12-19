@@ -1,0 +1,48 @@
+# Voxel Keycap
+
+[![CI](https://github.com/phausser/voxel-keycap/actions/workflows/ci.yml/badge.svg)](https://github.com/phausser/voxel-keycap/actions/workflows/ci.yml)
+
+Editor für 3D-druckbare Keycaps mit Voxelfiguren. Läuft im Browser, ohne Installation und ohne Server.
+
+**[Editor öffnen](https://phausser.github.io/voxel-keycap/)**
+
+> In Entwicklung: Figuren lassen sich bauen, aber noch nicht speichern oder exportieren. Als STL gibt es bisher den Sockel und zwei Testteile. Nächste Schritte stehen in [PLAN.md](PLAN.md).
+
+## Kurzanleitung
+
+1. Farbe und Voxelgröße (2 oder 4 mm) wählen.
+2. Auf den Sockel oder einen Voxel klicken, um Voxel anzusetzen. Ziehen zeichnet weiter.
+3. Für Augen, Ohren und Beine „Links/rechts spiegeln“ einschalten.
+
+| Aktion | Bedienung |
+|---|---|
+| Zeichnen / Löschen / Einfärben / Pipette | `B` / `E` / `C` / `I` |
+| Voxelgröße 2 mm / 4 mm | `1` / `2` |
+| Rückgängig / Wiederholen | `Cmd/Ctrl+Z` / `Shift+Cmd/Ctrl+Z` |
+| Ansicht drehen | Rechte Maustaste oder im leeren Bereich ziehen |
+| Zoomen | Mausrad |
+
+## Drucken
+
+Der Sockel ist 1u groß (18 × 18 mm) und für Schalter mit MX-Kreuz gedacht. Die Passung ist noch nicht durch Testdrucke bestätigt. Deshalb zuerst unter „Sockel und Testdrucke“:
+
+1. **Kreuz-Test** drucken und vorsichtig an einem losen Schalter probieren, beginnend bei 5 Kerben (lockerste Passung).
+2. Den passenden Wert bei „Spiel am Kreuz“ einstellen und den **Sockel** exportieren.
+3. Mit dem **Zapfen-Test** prüfen, ob Teile im Sockel halten.
+
+Immer in 100 % und in der exportierten Lage drucken. Die Maße sind für FDM mit 0,4-mm-Düse ausgelegt.
+
+## Entwicklung
+
+Benötigt Node.js 26.
+
+```sh
+npm install
+npm run dev
+```
+
+Weitere Befehle und Projektregeln stehen in [AGENTS.md](AGENTS.md), die Spezifikation in [SPEC.md](SPEC.md).
+
+## Lizenz
+
+[MIT](LICENSE)
